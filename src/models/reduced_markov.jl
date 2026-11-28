@@ -10,10 +10,10 @@ const a₁ = 20
 const a₂ = 30
 
 @with_kw struct Params
-    k₁ = 0.0001
-    k₂ = 0.1
-    k₋₁ = 0.0001
-    k₋₂ = 0.1
+    kₐ = 0.0001
+    k₁₂ = 0.1
+    k_d = 0.0001
+    k₂₁ = 0.1
     L = 5000
 end
 
@@ -22,10 +22,10 @@ end
 
 R(n₁, n₂; params=Params()) = (params.L - a₁ * n₁ - a₂ * n₂)
 ρ̃(n₁, n₂; params=Params()) = 1 - (R(n₁, n₂; params=params) / (R(n₁, n₂; params=params)+ (n₁ + n₂)))
-r₁(n₁, n₂; params=Params()) = params.k₁ * (1-ρ̃(n₁, n₂; params=params))^(a₁ - 1) * R(n₁, n₂; params=params)
-r₂(n₁, n₂; params=Params()) = params.k₂ * (1-ρ̃(n₁, n₂; params=params))^(a₂ - a₁) * n₁
-r₋₁(n₁, n₂; params=Params()) = params.k₋₁ * n₁
-r₋₂(n₁, n₂; params=Params()) = params.k₋₂ * n₂
+rₐ(n₁, n₂; params=Params()) = params.kₐ * (1-ρ̃(n₁, n₂; params=params))^(a₁ - 1) * R(n₁, n₂; params=params)
+r₁₂(n₁, n₂; params=Params()) = params.k₁₂ * (1-ρ̃(n₁, n₂; params=params))^(a₂ - a₁) * n₁
+r_d(n₁, n₂; params=Params()) = params.k_d * n₁
+r₂₁(n₁, n₂; params=Params()) = params.k₂₁ * n₂
 
 
 ## Gillespie simulation
@@ -42,10 +42,10 @@ function gillespie_simulation!(params::Params,
 
     while true
         rates = [
-            r₁(n₁, n₂; params=params),
-            r₂(n₁, n₂; params=params),
-            r₋₁(n₁, n₂; params=params),
-            r₋₂(n₁, n₂; params=params)
+            rₐ(n₁, n₂; params=params),
+            r₁₂(n₁, n₂; params=params),
+            r_d(n₁, n₂; params=params),
+            r₂₁(n₁, n₂; params=params)
         ]
 
         Λ = sum(rates)

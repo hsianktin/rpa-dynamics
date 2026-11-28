@@ -6,7 +6,7 @@ using StatsBase
 using DelimitedFiles
 
 # state represents DNA of length L, 0 for one unoccupied site and ±1 for one occuiped site (± for different proteins).
-# by default l1 = 30, l2 = 20
+# by default ℓ₁ = 30, ℓ₂ = 20
 
 function I(i,n) # coordinates of proteins of length n, starting from i.
     [j for j in i:i+n-1]
@@ -142,34 +142,34 @@ function Detach(protein_position,state,l) # reaction of detachment.
     state[I(protein_position[rd],l)] = zeros(l)
 end
 
-function transition_from_1_to_2(protein_position_1,l1,l2,state) # state transition from l1 mode to l2 mode. **ASSUME THAT L1 >L2**
+function transition_from_1_to_2(protein_position_1,ℓ₁,ℓ₂,state) # state transition from ℓ₁ mode to ℓ₂ mode. **ASSUME THAT L1 >L2**
     temp_selector=rand(1:length(protein_position_1))
-    state[I(protein_position_1[temp_selector],l2)].=-1
-    state[I(protein_position_1[temp_selector]+l2,l1-l2)] .=0
+    state[I(protein_position_1[temp_selector],ℓ₂)].=-1
+    state[I(protein_position_1[temp_selector]+ℓ₂,ℓ₁-ℓ₂)] .=0
 end
 
-function v_transition_from_1_to_2(protein_position_1,l1,l2,state,v_open)# rate of state transition from l1 mode to l2 mode. **ASSUME THAT L1 >L2**
+function v_transition_from_1_to_2(protein_position_1,ℓ₁,ℓ₂,state,v_open)# rate of state transition from ℓ₁ mode to ℓ₂ mode. **ASSUME THAT L1 >L2**
     return v_open*length(protein_position_1)
 end
 
-function transition_from_2_to_1(protein_position_2,l1,l2,state)
+function transition_from_2_to_1(protein_position_2,ℓ₁,ℓ₂,state)
     lut_available = Array{Int,1}()
     for i in protein_position_2
-        if i+l1-1 <= length(state)
-            if state[I(i+l2,l1-l2)] == zeros(l1-l2)
+        if i+ℓ₁-1 <= length(state)
+            if state[I(i+ℓ₂,ℓ₁-ℓ₂)] == zeros(ℓ₁-ℓ₂)
                 push!(lut_available,i)
             end
         end
     end
     temp_selector=rand(1:length(lut_available))
-    state[I(lut_available[temp_selector],l1)].=1
+    state[I(lut_available[temp_selector],ℓ₁)].=1
 end
 
-function v_transition_from_2_to_1(protein_position_2,l1,l2,state,v_close)
+function v_transition_from_2_to_1(protein_position_2,ℓ₁,ℓ₂,state,v_close)
     lut_available = Array{Int,1}()
     for i in protein_position_2
-        if i+l1-1 <= length(state)
-            if state[I(i+l2,l1-l2)] == zeros(l1-l2)
+        if i+ℓ₁-1 <= length(state)
+            if state[I(i+ℓ₂,ℓ₁-ℓ₂)] == zeros(ℓ₁-ℓ₂)
                 push!(lut_available,i)
             end
         end
@@ -289,21 +289,21 @@ function char_select(i)
     end
 end
 # if to record gaps. Either record gaps cumulatively or exactly.
-function Simulate(v_open,v_close,k_on_1,k_off_1,k_on_2,k_off_2,D1,D2,L,l1,l2,ΔT,Time,Length,Gaps,state_1,state_2,state,type)
+function Simulate(v_open,v_close,k_on_1,k_off_1,k_on_2,k_off_2,D1,D2,L,ℓ₁,ℓ₂,ΔT,Time,Length,Gaps,state_1,state_2,state,type)
     t = Time[end]
     Δt = 0
     rough_progress_0 = 0
     while Δt < ΔT
-        protein_position_1 = find_protein_position_1(l1,state)
-        protein_position_2 = find_protein_position_2(l2,state)
-        V_on_1 = v_on(state,k_on_1,l1,L)
-        V_on_2 = v_on(state,k_on_2,l2,L)
-        V_sc_1 = v_transition_from_1_to_2(protein_position_1,l1,l2,state,v_open)
-        V_sc_2 = v_transition_from_2_to_1(protein_position_2,l1,l2,state,v_close)
+        protein_position_1 = find_protein_position_1(ℓ₁,state)
+        protein_position_2 = find_protein_position_2(ℓ₂,state)
+        V_on_1 = v_on(state,k_on_1,ℓ₁,L)
+        V_on_2 = v_on(state,k_on_2,ℓ₂,L)
+        V_sc_1 = v_transition_from_1_to_2(protein_position_1,ℓ₁,ℓ₂,state,v_open)
+        V_sc_2 = v_transition_from_2_to_1(protein_position_2,ℓ₁,ℓ₂,state,v_close)
         V_off_1 = v_detach(protein_position_1, k_off_1)
         V_off_2 = v_detach(protein_position_2, k_off_2)
-        V_d_1 = v_diffuse(protein_position_1,L,l1,D1,state)
-        V_d_2 = v_diffuse(protein_position_2,L,l2,D2,state)
+        V_d_1 = v_diffuse(protein_position_1,L,ℓ₁,D1,state)
+        V_d_2 = v_diffuse(protein_position_2,L,ℓ₂,D2,state)
         V_sc = V_sc_1 + V_sc_2
         V_on = V_on_1 + V_on_2
         V_d = V_d_1 + V_d_2
@@ -320,50 +320,50 @@ function Simulate(v_open,v_close,k_on_1,k_off_1,k_on_2,k_off_2,D1,D2,L,l1,l2,ΔT
         if d1 > sc_over_on
             d2 = rand()
             if d2 > V_sc_1/(V_sc)
-                transition_from_2_to_1(protein_position_2,l1,l2,state)
+                transition_from_2_to_1(protein_position_2,ℓ₁,ℓ₂,state)
             else
-                transition_from_1_to_2(protein_position_1,l1,l2,state)
+                transition_from_1_to_2(protein_position_1,ℓ₁,ℓ₂,state)
             end
         elseif d1 > on_over_off
             if V_on_1 == 0
-                Lift_2(l2,state,L)
+                Lift_2(ℓ₂,state,L)
             elseif V_on_2 == 0
-                Lift_1(l1,state,L)
+                Lift_1(ℓ₁,state,L)
             else
                 one_over_two = V_on_2/V_on
                 d2 = rand()
                 if d2 > one_over_two
-                    Lift_1(l1,state,L)
+                    Lift_1(ℓ₁,state,L)
                 else
-                    Lift_2(l2,state,L)
+                    Lift_2(ℓ₂,state,L)
                 end
             end
         elseif d1 > on_off_over_diffuse
             if V_off_1 == 0
-                Detach(protein_position_2,state,l2)
+                Detach(protein_position_2,state,ℓ₂)
             elseif V_off_2 == 0
-                Detach(protein_position_1,state,l1)
+                Detach(protein_position_1,state,ℓ₁)
             else
                 one_over_two = V_off_2/V_off
                 d2 = rand()
                 if d2 > one_over_two
-                    Detach(protein_position_1,state,l1)
+                    Detach(protein_position_1,state,ℓ₁)
                 else 
-                    Detach(protein_position_2,state,l2)
+                    Detach(protein_position_2,state,ℓ₂)
                 end
             end
         else
             if V_d_1 == 0
-                Diffuse_2(protein_position_2,state,L,l2)
+                Diffuse_2(protein_position_2,state,L,ℓ₂)
             elseif V_d_2 == 0
-                Diffuse_1(protein_position_1,state,L,l1)
+                Diffuse_1(protein_position_1,state,L,ℓ₁)
             else
                 one_over_two = V_d_2/V_d
                 d2 = rand()
                 if d2 > one_over_two
-                    Diffuse_1(protein_position_1,state,L,l1)
+                    Diffuse_1(protein_position_1,state,L,ℓ₁)
                 else
-                    Diffuse_2(protein_position_2,state,L,l2)
+                    Diffuse_2(protein_position_2,state,L,ℓ₂)
                 end
             end
         end
@@ -374,7 +374,7 @@ function Simulate(v_open,v_close,k_on_1,k_off_1,k_on_2,k_off_2,D1,D2,L,l1,l2,ΔT
         push!(state_1,sum([1 for i in state if i==1])/L)
         push!(state_2,sum([1 for i in state if i==-1])/L)
         if type == "cumulative"
-            for j = 1:(l1+l2)
+            for j = 1:(ℓ₁+ℓ₂)
                 push!(Gaps[j],gaps_count(state,j,type))
             end
         else
@@ -383,7 +383,7 @@ function Simulate(v_open,v_close,k_on_1,k_off_1,k_on_2,k_off_2,D1,D2,L,l1,l2,ΔT
     end
 end
 # if not to record gap. Will be faster.
-function Simulate(v_open,v_close,k_on_1,k_off_1,k_on_2,k_off_2,D1,D2,L,l1,l2,ΔT,Time,Length,state_1,state_2,state)
+function Simulate(v_open,v_close,k_on_1,k_off_1,k_on_2,k_off_2,D1,D2,L,ℓ₁,ℓ₂,ΔT,Time,Length,state_1,state_2,state)
     t = Time[end]
     Δt = 0
     Vs = []
@@ -394,26 +394,26 @@ function Simulate(v_open,v_close,k_on_1,k_off_1,k_on_2,k_off_2,D1,D2,L,l1,l2,ΔT
     n1 = 0
     n2 = 0
     while Δt < ΔT
-        protein_position_1 = find_protein_position_1(l1,state)
-        protein_position_2 = find_protein_position_2(l2,state)
+        protein_position_1 = find_protein_position_1(ℓ₁,state)
+        protein_position_2 = find_protein_position_2(ℓ₂,state)
 Reactions! = [
-            state -> Lift_1(l1,state,L), # V_on_1
-            state -> Lift_2(l2,state,L), # V_on_2
-            state -> transition_from_1_to_2(protein_position_1,l1,l2,state), # V_sc_1
-            state -> transition_from_2_to_1(protein_position_2,l1,l2,state), # V_sc_2
-            state -> Detach(protein_position_1,state,l1), # V_off_1
-            state -> Detach(protein_position_2,state,l2), # V_off_2
-            state -> Diffuse_1(protein_position_1,state,L,l1), # V_d_1
-            state -> Diffuse_2(protein_position_2,state,L,l2) 
+            state -> Lift_1(ℓ₁,state,L), # V_on_1
+            state -> Lift_2(ℓ₂,state,L), # V_on_2
+            state -> transition_from_1_to_2(protein_position_1,ℓ₁,ℓ₂,state), # V_sc_1
+            state -> transition_from_2_to_1(protein_position_2,ℓ₁,ℓ₂,state), # V_sc_2
+            state -> Detach(protein_position_1,state,ℓ₁), # V_off_1
+            state -> Detach(protein_position_2,state,ℓ₂), # V_off_2
+            state -> Diffuse_1(protein_position_1,state,L,ℓ₁), # V_d_1
+            state -> Diffuse_2(protein_position_2,state,L,ℓ₂) 
         ]
-        V_on_1 = v_on(state,k_on_1,l1,L)
-        V_on_2 = v_on(state,k_on_2,l2,L)
-        V_sc_1 = v_transition_from_1_to_2(protein_position_1,l1,l2,state,v_open)
-        V_sc_2 = v_transition_from_2_to_1(protein_position_2,l1,l2,state,v_close)
+        V_on_1 = v_on(state,k_on_1,ℓ₁,L)
+        V_on_2 = v_on(state,k_on_2,ℓ₂,L)
+        V_sc_1 = v_transition_from_1_to_2(protein_position_1,ℓ₁,ℓ₂,state,v_open)
+        V_sc_2 = v_transition_from_2_to_1(protein_position_2,ℓ₁,ℓ₂,state,v_close)
         V_off_1 = v_detach(protein_position_1, k_off_1)
         V_off_2 = v_detach(protein_position_2, k_off_2)
-        V_d_1 = v_diffuse(protein_position_1,L,l1,D1,state)
-        V_d_2 = v_diffuse(protein_position_2,L,l2,D2,state)
+        V_d_1 = v_diffuse(protein_position_1,L,ℓ₁,D1,state)
+        V_d_2 = v_diffuse(protein_position_2,L,ℓ₂,D2,state)
 Rates =[
             V_on_1,
             V_on_2,
@@ -449,8 +449,8 @@ push!(Vs,[V_on_1,V_on_2,V_sc_1,V_sc_2,V_off_1,V_off_2,V_d_1,V_d_2])
         Reactions![i](state)
         push!(n1s,n1)
         push!(n2s,n2)
-        protein_position_1 = find_protein_position_1(l1,state)
-        protein_position_2 = find_protein_position_2(l2,state)
+        protein_position_1 = find_protein_position_1(ℓ₁,state)
+        protein_position_2 = find_protein_position_2(ℓ₂,state)
         push!(p1s,protein_position_1)
         push!(p2s,protein_position_2)
         if n1 ≠ length(protein_position_1)

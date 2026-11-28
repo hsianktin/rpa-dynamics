@@ -16,7 +16,7 @@
 #       - last segment (b = 1): dissociation at the total rate k₋.
 #       - diffuse left/right: rate D if target site open (1-site hop).
 #   * Binding from solution: at each run of >= a consecutive open sites,
-#     rate m·kₐ per position (ka per entrance state); particle enters a uniform random edge state
+#     rate m·kₐ per position (kₐ per entrance state); particle enters a uniform random edge state
 #     (l+r = m-1), occupying a sites.
 #   * Coverage theta = sum over particles of a*(m-l-r) / L.
 
@@ -26,9 +26,9 @@ using Printf
 struct Spec
     m::Int
     a::Int
-    kp::Float64
-    km::Float64
-    ka::Float64
+    k₁₂::Float64
+    k₂₁::Float64
+    kₐ::Float64
 end
 
 mutable struct MPart
@@ -133,23 +133,23 @@ function total_rate(sys::MGSystem)
     Λ = 0.0
     for typ in 1:length(sys.spec)
         if sys.nbind[typ] > 0
-            Λ += sys.nbind[typ] * sys.spec[typ].ka * sys.spec[typ].m
+            Λ += sys.nbind[typ] * sys.spec[typ].kₐ * sys.spec[typ].m
         end
     end
     for p in sys.parts
         blen = bound_len(p); a = p.a; pos = p.pos
         # wrap
         if p.l > 0 && is_open_run(sys, pos - a, a)
-            Λ += sys.spec[p.typ].kp
+            Λ += sys.spec[p.typ].k₁₂
         end
         if p.r > 0 && is_open_run(sys, pos + blen, a)
-            Λ += sys.spec[p.typ].kp
+            Λ += sys.spec[p.typ].k₁₂
         end
         # peel
         if p.l + p.r < p.m - 1
-            Λ += 2 * sys.spec[p.typ].km
+            Λ += 2 * sys.spec[p.typ].k₂₁
         else
-            Λ += sys.spec[p.typ].km
+            Λ += sys.spec[p.typ].k₂₁
         end
         # diffuse
         is_open_run(sys, pos - 1, 1) && (Λ += sys.D)
@@ -162,7 +162,7 @@ function execute_event!(sys::MGSystem, Λ::Float64)
     ξ = Λ * rand()
     # 1) binding
     for typ in 1:length(sys.spec)
-        n = sys.nbind[typ]; kₐ = sys.spec[typ].ka
+        n = sys.nbind[typ]; kₐ = sys.spec[typ].kₐ
         if n > 0 && kₐ > 0
             λ = n * kₐ * sys.spec[typ].m
             if ξ < λ
@@ -176,40 +176,40 @@ function execute_event!(sys::MGSystem, Λ::Float64)
         sp = sys.spec[p.typ]; blen = bound_len(p); a = p.a; pos = p.pos
         # wrap left
         if p.l > 0 && is_open_run(sys, pos - a, a)
-            if ξ < sp.kp
+            if ξ < sp.k₁₂
                 p.l -= 1; p.pos = idx(pos - a, sys.L)
                 set_block!(sys, p.pos, p.pos + a - 1, p.id); return
             end
-            ξ -= sp.kp
+            ξ -= sp.k₁₂
         end
         # wrap right
         if p.r > 0 && is_open_run(sys, pos + blen, a)
-            if ξ < sp.kp
+            if ξ < sp.k₁₂
                 p.r -= 1
                 set_block!(sys, pos + blen, pos + blen + a - 1, p.id); return
             end
-            ξ -= sp.kp
+            ξ -= sp.k₁₂
         end
         # peel
         if p.l + p.r < p.m - 1
             # left
-            if ξ < sp.km
+            if ξ < sp.k₂₁
                 set_block!(sys, pos, pos + a - 1, Int32(0))
                 p.l += 1; p.pos = idx(pos + a, sys.L); return
             end
-            ξ -= sp.km
+            ξ -= sp.k₂₁
             # right
-            if ξ < sp.km
+            if ξ < sp.k₂₁
                 set_block!(sys, pos + blen - a, pos + blen - 1, Int32(0))
                 p.r += 1; return
             end
-            ξ -= sp.km
+            ξ -= sp.k₂₁
         else
             # dissociation
-            if ξ < sp.km
+            if ξ < sp.k₂₁
                 dissociate!(sys, i); return
             end
-            ξ -= sp.km
+            ξ -= sp.k₂₁
         end
         # diffuse left
         if is_open_run(sys, pos - 1, 1)
@@ -335,14 +335,14 @@ function main()
         t_switch = 100.0; turn_off = [(1, 0.0)]
     elseif case == "fig9a"
         push!(species, Spec(3, 2, 1.0, 0.1, 0.5))  # type1
-        push!(species, Spec(3, 2, 1.0, 0.1, 0.0))  # type2 (ka=0 in stage1)
+        push!(species, Spec(3, 2, 1.0, 0.1, 0.0))  # type2 (kₐ=0 in stage1)
         t_switch = 20.0
-        turn_off = [(1, 0.0)]     # type1 ka=0
-        turn_on = [(2, 0.5)]      # type2 ka=0.5
+        turn_off = [(1, 0.0)]     # type1 kₐ=0
+        turn_on = [(2, 0.5)]      # type2 kₐ=0.5
     elseif case == "fig9a_ref"
-        km = 1.0 * 0.1^3 * 3
-        push!(species, Spec(1, 6, 1.0, km, 0.5))
-        push!(species, Spec(1, 6, 1.0, km, 0.0))
+        k₂₁ = 1.0 * 0.1^3 * 3
+        push!(species, Spec(1, 6, 1.0, k₂₁, 0.5))
+        push!(species, Spec(1, 6, 1.0, k₂₁, 0.0))
         t_switch = 20.0
         turn_off = [(1, 0.0)]
         turn_on = [(2, 0.5)]
@@ -372,15 +372,15 @@ function main()
         grid1 = collect(0.0:0.1:t_switch)
         o1a, o2a = simulate!(sys, 0.0, grid1)
         # apply rate changes (typ==0 entries are placeholders, skip)
-        for (typ, ka) in turn_off
+        for (typ, kₐ) in turn_off
             typ == 0 && continue
             sys.spec[typ] = Spec(sys.spec[typ].m, sys.spec[typ].a,
-                                 sys.spec[typ].kp, sys.spec[typ].km, ka)
+                                 sys.spec[typ].k₁₂, sys.spec[typ].k₂₁, kₐ)
         end
-        for (typ, ka) in turn_on
+        for (typ, kₐ) in turn_on
             typ == 0 && continue
             sys.spec[typ] = Spec(sys.spec[typ].m, sys.spec[typ].a,
-                                 sys.spec[typ].kp, sys.spec[typ].km, ka)
+                                 sys.spec[typ].k₁₂, sys.spec[typ].k₂₁, kₐ)
         end
         # stage 2
         grid2 = collect(t_switch:0.2:t_switch + 200.0)

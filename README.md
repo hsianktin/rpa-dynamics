@@ -100,6 +100,37 @@ Julia code writes mathematics in Unicode wherever the symbol carries meaning:
 - CSV column headers stay ASCII (`theta1`, `theta2`); they are interfaces, not
   mathematics.
 
+## Symbols
+
+One physical quantity, one spelling. The four rate constants are named by what
+they do, not by their position in a list:
+
+| symbol | meaning | units |
+|---|---|---|
+| `kₐ` | association of a free rod into an open run | 1/(s·site) |
+| `k_d` | dissociation of a bound rod | 1/s |
+| `k₁₂` | short → long (a second segment wraps on) | 1/s |
+| `k₂₁` | long → short (a segment peels off) | 1/s |
+| `D` | diffusion rate per open edge | 1/s |
+
+Occupancies and counts:
+
+| symbol | meaning |
+|---|---|
+| `a₁`, `a₂` | footprints, 20 and 30 nt |
+| `a` | footprint of a particle (lattice models) |
+| `ℓ₁`, `ℓ₂` | segment lengths of a two-segment particle |
+| `l`, `r` | gaps to the left and right of a bound particle |
+| `n₁`, `n₂` | numbers of short and long rods |
+| `L` | lattice capacity in sites |
+| `Λ` | total propensity |
+| `ξ` | the single uniform draw per event |
+| `ρ̃` | bound-site fraction in the reduced model |
+| `η` | vacancy fraction in the hydrodynamic ODE |
+
+Command-line flags and CSV headers keep their original ASCII spelling
+(`k_on`, `k_off`, `k12`, `k21`, `theta1`); they are interfaces, not mathematics.
+
 ## Code notes
 
 - Three defects were fixed on 2026-11-29: the sampler recorded observations one

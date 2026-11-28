@@ -53,10 +53,10 @@ end
 # ──────────────────────── Model Parameters ──────────────────────── #
 
 @with_kw struct Params
-    k₁::Float64
-    k₂::Float64
-    k₋₁::Float64
-    k₋₂::Float64
+    kₐ::Float64
+    k₁₂::Float64
+    k_d::Float64
+    k₂₁::Float64
     α::Float64
     β::Float64
 end
@@ -71,16 +71,16 @@ function simulate_model(fold, p::Params)
         η0 = 1 - a₁*u[1] - a₂*u[2]
         ρ = u[1] + u[2]
         η = η0 / (η0 + ρ)
-        du[1] = p.k₁ * η0 * η^(a₁ - 1) + p.k₋₂ * u[2] - (p.k₋₁ + p.k₂ * η^δa) * u[1]
-        du[2] = p.k₂ * η^δa * u[1] - p.k₋₂ * u[2]
+        du[1] = p.kₐ * η0 * η^(a₁ - 1) + p.k₂₁ * u[2] - (p.k_d + p.k₁₂ * η^δa) * u[1]
+        du[2] = p.k₁₂ * η^δa * u[1] - p.k₂₁ * u[2]
     end
 
     function sys2!(du, u, _, t)
         η0 = 1 - a₁*u[1] - a₂*u[2]
         ρ = u[1] + u[2]
         η = η0 / (η0 + ρ)
-        du[1] = p.k₁ * fold * η0 * η^(a₁ - 1) + p.k₋₂ * u[2] - (p.k₋₁ + p.k₂ * η^δa) * u[1]
-        du[2] = p.k₂ * η^δa * u[1] - p.k₋₂ * u[2]
+        du[1] = p.kₐ * fold * η0 * η^(a₁ - 1) + p.k₂₁ * u[2] - (p.k_d + p.k₁₂ * η^δa) * u[1]
+        du[2] = p.k₁₂ * η^δa * u[1] - p.k₂₁ * u[2]
     end
 
     tsteps1 = 0.0:5.0:1800.0
@@ -103,16 +103,16 @@ function simulate_model_full(fold, p::Params)
         η0 = 1 - a₁*u[1] - a₂*u[2]
         ρ = u[1] + u[2]
         η = η0 / (η0 + ρ)
-        du[1] = p.k₁ * η0 * η^(a₁ - 1) + p.k₋₂ * u[2] - (p.k₋₁ + p.k₂ * η^δa) * u[1]
-        du[2] = p.k₂ * η^δa * u[1] - p.k₋₂ * u[2]
+        du[1] = p.kₐ * η0 * η^(a₁ - 1) + p.k₂₁ * u[2] - (p.k_d + p.k₁₂ * η^δa) * u[1]
+        du[2] = p.k₁₂ * η^δa * u[1] - p.k₂₁ * u[2]
     end
 
     function sys2!(du, u, _, t)
         η0 = 1 - a₁*u[1] - a₂*u[2]
         ρ = u[1] + u[2]
         η = η0 / (η0 + ρ)
-        du[1] = p.k₁ * fold * η0 * η^(a₁ - 1) + p.k₋₂ * u[2] - (p.k₋₁ + p.k₂ * η^δa) * u[1]
-        du[2] = p.k₂ * η^δa * u[1] - p.k₋₂ * u[2]
+        du[1] = p.kₐ * fold * η0 * η^(a₁ - 1) + p.k₂₁ * u[2] - (p.k_d + p.k₁₂ * η^δa) * u[1]
+        du[2] = p.k₁₂ * η^δa * u[1] - p.k₂₁ * u[2]
     end
 
     tsteps1 = 0.0:5.0:1800.0
@@ -131,7 +131,7 @@ end
 # ──────────────────────── Loss Function for Fitting ──────────────────────── #
 
 function model_loss(pvec)
-    p = Params(k₁=10.0^pvec[1], k₂=10.0^pvec[2], k₋₁=10.0^pvec[3], k₋₂=10.0^pvec[4], α=pvec[5], β=pvec[6])
+    p = Params(kₐ=10.0^pvec[1], k₁₂=10.0^pvec[2], k_d=10.0^pvec[3], k₂₁=10.0^pvec[4], α=pvec[5], β=pvec[6])
     total = 0.0
     for (i, fold) in enumerate(folds)
         model = simulate_model(fold, p)
@@ -142,7 +142,7 @@ end
 
 using PGFPlotsX
 function plot(pvec)
-    p = Params(k₁=10.0^pvec[1], k₂=10.0^pvec[2], k₋₁=10.0^pvec[3], k₋₂=10.0^pvec[4], α=pvec[5], β=pvec[6])
+    p = Params(kₐ=10.0^pvec[1], k₁₂=10.0^pvec[2], k_d=10.0^pvec[3], k₂₁=10.0^pvec[4], α=pvec[5], β=pvec[6])
     results = simulate_model.(folds, Ref(p))
     d = @pgf Axis({
         width = "2.5in",

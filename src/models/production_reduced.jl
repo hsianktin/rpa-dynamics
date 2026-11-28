@@ -34,14 +34,14 @@ function selftest()
     lastidx=findfirst("function align_trajectory_to_time_grid",source).start-1
     Base.include_string(testmod,replace(source[firstidx:lastidx],"rand()"=>"scripted_rand()"),SOURCE)
     simulate=getfield(testmod,:gillespie_simulation!); draws=getfield(testmod,:draws)
-    p=Params(k₁=0.,k₂=0.,k₋₁=0.,k₋₂=1.,L=200)
+    p=Params(kₐ=0.,k₁₂=0.,k_d=0.,k₂₁=1.,L=200)
     append!(draws,[exp(-0.2),0.5,exp(-2.),0.5])
     x,y,t=[3],[2],[0.]
     Base.invokelatest(simulate,p,1.;n₁_history=x,n₂_history=y,t_history=t)
     @assert (x[2],y[2])==(4,1) "contraction did not preserve particle"
     println("SELFTEST contraction PASS")
     empty!(draws)
-    p=Params(k₁=1e6,k₂=0.,k₋₁=0.,k₋₂=1.,L=200)
+    p=Params(kₐ=1e6,k₁₂=0.,k_d=0.,k₂₁=1.,L=200)
     total=r₁(8,1;params=p)+r₋₂(8,1;params=p)
     append!(draws,[exp(-total*0.1),0.,exp(-total*0.1),1-eps(),0.,0.5])
     x,y,t=[8],[1],[0.]
@@ -49,7 +49,7 @@ function selftest()
     @assert (x[2],y[2])==(8,1) "overcapacity adsorption was not rolled back"
     @assert (x[3],y[3])==(9,0) && t[3]>t[2] "simulation froze after rollback"
     println("SELFTEST capacity rollback and continuation PASS")
-    p=Params(k₁=1e-4,k₂=1e-6,k₋₁=1e-3,k₋₂=1e-6,L=200)
+    p=Params(kₐ=1e-4,k₁₂=1e-6,k_d=1e-3,k₂₁=1e-6,L=200)
     for n1 in 0:10, n2 in 0:6
         20n1+30n2>200 && continue
         rates=(r₁(n1,n2;params=p),r₂(n1,n2;params=p),r₋₁(n1,n2;params=p),r₋₂(n1,n2;params=p))
@@ -150,7 +150,7 @@ function run_reduced(k12,k21,paths,stem,base;capacity=5000,horizon=1800.,spacing
     @assert paths>0 && horizon>0 && spacing>0 && isapprox(horizon/spacing,round(horizon/spacing);atol=1e-9)
     @assert min(initial1,initial2)>=0 && 20initial1+30initial2<=capacity
     times=collect(0.:spacing:horizon)
-    params=Params(k₁=kon,k₂=k12,k₋₁=koff,k₋₂=k21,L=capacity)
+    params=Params(kₐ=kon,k₁₂=k12,k_d=koff,k₂₁=k21,L=capacity)
     time_identity=capacity==5000&&horizon==1800&&spacing==1 ? "0:1:1800" : "0:$spacing:$horizon"
     identity=join([string(k12),string(k21),string(paths),string(base+1),string(capacity),time_identity,"covered,N1,N2",SOURCE_SHA256],"\n")
     if initial1!=0||initial2!=0;identity*="\ninitial=$initial1,$initial2" end

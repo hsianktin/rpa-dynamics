@@ -27,8 +27,8 @@ saveid = "$(exp_label)_$(simu_label)"
 dt = length(ARGS_LIST) >= 14 ? parse(Float64, ARGS_LIST[14]) : 1.0
 D1 = D2 = length(ARGS_LIST) >= 13 ? parse(Float64, ARGS_LIST[13]) : 10.0  # dummy, unused
 
-params = Params(k₁=k_on, k₂=v_close, k₋₁=k_off, k₋₂=v_open, L=L)
-params′ = Params(k₁=k_on * fold, k₂=v_close, k₋₁=k_off, k₋₂=v_open, L=L)
+params = Params(kₐ=k_on, k₁₂=v_close, k_d=k_off, k₂₁=v_open, L=L)
+params′ = Params(kₐ=k_on * fold, k₁₂=v_close, k_d=k_off, k₂₁=v_open, L=L)
 
 cd(ROOT)
 mkpath("data_simu")

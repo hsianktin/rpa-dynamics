@@ -281,6 +281,12 @@ function simulate!(sys::MGSystem, t0::Float64, grid::Vector{Float64})
             break
         end
         δt = -log(rand()) / total
+        if t + δt > tgt
+            # No event in [t, tgt]: the state at tgt is the current state.
+            # Redraw from tgt; the waiting time is memoryless.
+            t = tgt
+            continue
+        end
         execute_event!(sys, total)
         t += δt
     end

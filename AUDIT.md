@@ -72,3 +72,33 @@ each one needs a before/after output diff.
 and `experiments/fig5_fitting/fit.jl` (1143 lines, 7 functions) have not been
 split into functions. The method for that change is a before/after output diff,
 as used above; it is not a rename-and-hope edit.
+
+## Fixed after the independent review
+
+`REVIEW_CLAUDE.md` reproduces and measures three defects. All three are fixed:
+
+- **`multisegment.jl` — observations recorded after the crossing event.** The
+  sampler drew a waiting time, applied the reaction, advanced the clock, and only
+  then wrote the grid point, so every reading carried one future event. The
+  analytic probe (`/tmp/rpa_probe/probe_a.jl`, reproduced in the review) showed a
+  constant `+1/L` offset; after the fix the offset is `+0.00007` at `L=100`
+  instead of `+0.01007`. The fix discards the draw when the next event lies
+  beyond the target and continues from the target time, which also removes the
+  stage-boundary carry-over.
+- **`reduced_markov.jl:75` — the transition comment disagreed with the code.**
+  The code, the ODE drift, the SDE noise and the shipped self-test all implement
+  `(n1, n2) -> (n1 + 1, n2 - 1)`. Only the comment was wrong; it now says so.
+- **`reduced_markov.jl` — unconditional `pop!`.** Correct on the normal
+  time exit, wrong when the chain reaches an absorbing state, and fatal when the
+  initial state is absorbing. The loop now refuses a reaction beyond `T` and
+  appends the current state, so both failures disappear: the absorbing-state
+  probe went from 1000/1000 wrong final states to 0/1000, and `T = 0` on a fresh
+  history no longer raises `BoundsError`.
+
+## Known provenance break
+
+`production_reduced.jl` writes `sha256(reduced_markov.jl)` into each run's
+identity. The shipped `results/diffusion/grid_D0p1/...` files record the hash
+from commit `fb3e530`; the file has changed since. Resuming an existing stem now
+fails with "source mismatch", and the fixes above change the hash again. Either
+regenerate into new stems or accept the historical hash as part of the record.

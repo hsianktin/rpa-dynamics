@@ -72,7 +72,7 @@ r₁(n₁, n₂; params=Params()) = params.k₁ * (1-ρ̃(n₁, n₂; params=par
 r₂(n₁, n₂; params=Params()) = params.k₂ * (1-ρ̃(n₁, n₂; params=params))^(a₂ - a₁) * n₁
 ## Transition rates r₋₁: (n₁, n₂) -> (n₁ - 1, n₂)
 r₋₁(n₁, n₂; params=Params()) = params.k₋₁ * n₁
-## Transition rates r₋₂: (n₁, n₂) -> (n₁, n₂ - 1)
+## Transition rates r₋₂: (n₁, n₂) -> (n₁ + 1, n₂ - 1)
 r₋₂(n₁, n₂; params=Params()) = params.k₋₂ * n₂
 
 ## Stochastic simulation using Gillespie algorithm
@@ -89,7 +89,7 @@ function gillespie_simulation!(params::Params,
     n₁, n₂ = n₁_history[end], n₂_history[end]
     Δt = 0.0
 
-    while Δt < T
+    while true
         rates = [
             r₁(n₁, n₂; params=params),
             r₂(n₁, n₂; params=params),
@@ -104,6 +104,7 @@ function gillespie_simulation!(params::Params,
 
         # Time until the next reaction
         τ = -log(rand()) / rate_sum
+        Δt + τ > T && break          # the next reaction lies beyond the horizon
         Δt += τ
 
         # Selecting the next reaction
@@ -138,13 +139,10 @@ function gillespie_simulation!(params::Params,
         push!(n₂_history, n₂)
         push!(t_history, t₀ + Δt)
     end
-    # delete last entry 
-    pop!(n₁_history)
-    pop!(n₂_history)
-    pop!(t_history)
-    # append "null" values to the end of the trajectory
-    push!(n₁_history, n₁_history[end])
-    push!(n₂_history, n₂_history[end])
+    # Append the state at the horizon.  No reaction beyond T is ever applied,
+    # so the history already ends at the last true state.
+    push!(n₁_history, n₁)
+    push!(n₂_history, n₂)
     push!(t_history, t₀ + T)
     # return t_history, n₁_history, n₂_history
 end

@@ -1,103 +1,87 @@
 # RPA dynamics — code accompanying the manuscript
 
-Two parts only: the reusable model code, and one directory per figure that
-regenerates it. No test suite, no package registration.
-
-## Requirements
-
-Julia 1.11 with `Project.toml`/`Manifest.toml`, a C++ compiler with OpenMP,
-and a LaTeX installation (`pdflatex`, used by PGFPlotsX).
-
-    julia --project=. -e 'using Pkg; Pkg.instantiate()'
-
-## Figures
-
-| Figure | Script | Inputs | Runtime |
-|---|---|---|---|
-| Fig. 2 mean/sd curves | `experiments/fig2_curve_comparison/run.sh` | two 43 MB banks, shipped gzipped (`data/fig2_banks`) | ~30 s |
-| Fig. 3 W₂ maps | `experiments/fig3_wasserstein_heatmap/run.sh` | `results/diffusion/fig3_criterion_comparison/L5000_D0p1/cells.csv`, shipped | ~20 s |
-| Fig. 4 probe accessibility | `experiments/fig4_accessibility/generate.sh` | none; compiles the sampler and sweeps 9 conditions | hours |
-| Fig. 5 wild-type fit | `experiments/fig5_fitting/generate.sh` | `data_exp/`, optional baseline parameters | hours |
-| Fig. 6 multi-histone | `experiments/fig6_multi_histone/run.sh` | none (ODE) | ~30 s |
-| Fig. 7 facilitated exchange | `experiments/fig7_facilitated_exchange/run.sh` | none (ODE) | ~60 s |
-
-Figures 2 and 3 are the audited versions: the render functions assert the
-SHA-256 of every input bank against its manifest before plotting, so a
-mismatched cache fails loudly instead of producing a plausible wrong figure.
-
-## Generating the data behind figures 2 and 3
-
-The banks behind Fig. 2 and the 121-cell table behind Fig. 3 come from the
-same sweep. To regenerate them from scratch:
-
-    julia --project=. results/diffusion/run_grid.jl          # full model, 11x11 grid
-    julia --project=. production_reduced.jl 1e-3 1e-4 4000 <stem> <seed> 5000 1800 1
-    julia --project=. -e 'include("plot_diffusion_pgf.jl"); prepare_fig3_comparison()'
-
-`prepare_fig3_comparison()` writes `results/diffusion/fig3_criterion_comparison/L5000_D0p1/cells.csv`,
-which `render_response_fig3()` consumes. Grid settings used in the manuscript:
-`L = 5000`, `D = 0.1`, `T = 1800`, `dt = 1`, 4000 paths per model, metric window
-`0:5:1795 s`, `a1 = 20`, `a2 = 30`.
-
-## Generating the data behind figure 4
-
-`experiments/fig4_accessibility/generate.sh [outdir] [paths]` compiles
-`src/spatial/sim_access_1s.cpp`, runs the `k12 × k21` grid with OpenMP, writes
-one `Int16` bank per condition plus `inputs.csv`, then runs the accessibility
-analysis. Defaults: `paths = 100`, nine conditions spanning
-`k12 = 10^-6 … 10^-2`.
-
-## Generating the data behind figure 5
-
-`experiments/fig5_fitting/generate.sh [baseline.json]` runs `ode_reference.jl`,
-then `fit.jl --r34`, then `plot_compare_pgf.jl`. The experimental traces are in
-`data_exp/`; the simulated banks are produced by the previous two figures'
-pipelines.
-
-## Models
-
-`reduced_markov_base.jl` is the single source of the reduced-model rates; the
-ODE is derived from the same functions.
-
-```
-R   = L - a1 n1 - a2 n2
-rho = (n1 + n2) / (R + n1 + n2)
-r1  = k1 * (1 - rho)^(a1 - 1) * R
-r2  = k2 * (1 - rho)^(a2 - a1) * n1
-rm1 = k-1 * n1
-rm2 = k-2 * n2
-```
+`src/` holds the reusable model and metric code; `experiments/figN_*/` holds one
+self-contained, reproducible experiment per manuscript figure. No test suite,
+no package registration.
 
 ## Layout
 
 ```
-simu_base.jl                 full agent-based model
-reduced_markov_base.jl       reduced-model rates and updates
-production_reduced.jl        reduced-model production runs (CLI)
-multisegment_gillespie.jl    full-scale lattice Gillespie (CLI)
-ode_reference.jl             hydrodynamic ODE reference
-plot_diffusion_pgf.jl        all PGFPlotsX renders, with hash assertions
-plot_compare_pgf.jl          curve renders for figures 2 and 5
-diffusion_scanning.jl        accessibility sweep (compiles the C++ sampler)
-results/diffusion/run_grid.jl  resumable grid runner
-src/spatial/sim_access_1s.cpp  spatial sampler
-data_simu/                   bank summaries for the reduced/full/ODE comparison
-data_exp/                    experimental traces
-data/fig2_banks/             two banks for figure 2, gzipped
+src/
+  common.jl                 ROOT, DATA_DIR, SIM_DIR, FIG_DIR; include this first
+  models/reduced_markov.jl  reduced-model rates (the single source) and updates
+  models/full_lattice.jl    full agent-based lattice model
+  models/utils.jl           shared lattice helpers
+  models/multisegment.jl    multisegment Gillespie (CLI)
+  models/production_reduced.jl  reduced-model production runs (CLI)
+  models/ode_reference.jl   hydrodynamic ODE reference (CLI)
+  metrics/wasserstein.jl    exact LP optimal transport
+  plot/diffusion_render.jl  renders for figures 2 and 3, with hash assertions
+  plot/compare_render.jl    renders for the curve comparisons
+  spatial/sim_access_1s.cpp spatial accessibility sampler
+experiments/
+  fig2_curve_comparison/    run.sh (+ banks in data/)
+  fig3_wasserstein_heatmap/ run.sh (+ cells.csv in results/)
+  fig4_accessibility/       generate.sh, scan.jl, analyse.jl
+  fig5_fitting/             generate.sh, fit.jl, aggregate.jl, ode_fig8a.jl
+  fig6_multi_histone/       run.sh, multi_histone.jl
+  fig7_facilitated_exchange/run.sh, facilitated_exchange.jl
+data/       shipped inputs (banks for fig. 2, experimental traces, bank summaries)
+results/    generated outputs and the audited W2 table
+figs/       rendered figures
 ```
+
+Every script includes `src/common.jl` and resolves paths through `ROOT`, `data()`,
+`sim()` and `fig()`. Nothing depends on the directory a script happens to be
+started from.
+
+## Reproducing
+
+    julia --project=. -e 'using Pkg; Pkg.instantiate()'
+    bash experiments/fig2_curve_comparison/run.sh
+    bash experiments/fig3_wasserstein_heatmap/run.sh
+    bash experiments/fig4_accessibility/generate.sh       # hours: full sweep
+    bash experiments/fig5_fitting/generate.sh             # satisfies the fit
+    bash experiments/fig6_multi_histone/run.sh
+    bash experiments/fig7_facilitated_exchange/run.sh
+
+| Figure | Inputs | Runtime |
+|---|---|---|
+| 2 | two 43 MB banks, shipped gzipped | ~30 s |
+| 3 | 121-cell `cells.csv`, shipped | ~20 s |
+| 4 | none; compiles the sampler and sweeps 9 conditions | hours |
+| 5 | `data_exp/`, shipped ensembles | fit: minutes; ensembles: hours |
+| 6 | none (ODE) | ~30 s |
+| 7 | none (ODE) | ~60 s |
+
+Figures 2 and 3 assert the SHA-256 of every input against its manifest before
+plotting, so a stale cache fails loudly instead of producing a plausible wrong
+figure.
+
+## What each figure computes
+
+- **Fig. 2** — mean and standard deviation of short- and long-fraction coverage
+  against the reduced Markov model and the hydrodynamic ODE, for one
+  `(k12, k21)` cell at `L = 5000`, `D = 0.1`, 4000 paths.
+- **Fig. 3** — time-averaged squared Wasserstein distance on a 121-cell
+  `(k12, k21)` grid, full versus reduced (two panels: Markov, ODE), with the
+  `c = 1` heuristic delimiter overlaid.
+- **Fig. 4** — relative accessibility error of the mean-count plug-in and of the
+  exact finite-sector conditional mean, for probe footprints 10, 20, 30.
+- **Fig. 5** — constrained fit of the wild-type traces at 150 mM salt.
+- **Fig. 6** — multi-histone occupancy in log and linear time.
+- **Fig. 7** — facilitated exchange with a `t = 100 s` duty-cycle switch.
 
 ## Known gaps
 
-- `plot_compare_pgf.jl` writes `figs/fig8_mc_vs_ode.pdf` and `figs/fig9_mc_vs_ode.pdf`.
-  The manuscript's `figs/fitting_wt_150mM_salt.pdf` is not produced by any script in
-  this repository; it was vendored separately and its renderer has not been located.
-- `figs/multi_histone.pdf` in the manuscript paper does not match the output of the
-  current `multi_histone.jl`: the two renders differ in aspect ratio and in the curves
-  themselves. The script was never committed, so the parameters used for the
-  published version are not recoverable from history. Re-rendering with the current
-  script is the reproducible option, and the manuscript figure should be replaced
-  with it.
-- The manuscript still points at `curve_comparison.pdf` and
+- `src/plot/compare_render.jl` writes `figs/fig8_mc_vs_ode.pdf` and
+  `figs/fig9_mc_vs_ode.pdf`. The manuscript's `figs/fitting_wt_150mM_salt.pdf` is
+  not produced by any script here; it was vendored separately and its renderer
+  has not been located.
+- `figs/multi_histone.pdf` in the manuscript does not match the current
+  `multi_histone.jl` output (different aspect ratio and different curves). The
+  script was never committed, so the published parameters are unrecoverable;
+  re-rendering with the current script is the reproducible option.
+- The manuscript still includes `curve_comparison.pdf` and
   `wasserstein_distance_heatmap.pdf`; the audited renderers here produce
-  `fig2_verified.pdf` and `conversion_accuracy_heatmap.pdf`. The manuscript needs
-  its `\includegraphics` paths updated to the audited files.
+  `fig2_verified.pdf` and `conversion_accuracy_heatmap.pdf`.

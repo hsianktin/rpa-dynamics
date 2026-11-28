@@ -1,3 +1,4 @@
+include(joinpath(@__DIR__, "..", "..", "src", "common.jl"))
 using DataFrames, CSV, Printf, Statistics
 
 OUT = "results/gillespie"

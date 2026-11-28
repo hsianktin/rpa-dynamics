@@ -7,6 +7,6 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"; cd "$ROOT"
 OUT="${1:-results/fig4_accessibility}"
 PATHS="${2:-100}"
 mkdir -p "$OUT"
-julia --project=. diffusion_scanning.jl --binding-accessibility "$OUT" "$PATHS"
-julia --project=. gap_accessibility_analysis_k2_scanning.jl --convergence "$OUT" --heatmap --binding-plane
+julia --project=. experiments/fig4_accessibility/scan.jl --binding-accessibility "$OUT" "$PATHS"
+julia --project=. experiments/fig4_accessibility/analyse.jl --convergence "$OUT" --heatmap --binding-plane
 ls -l "$OUT" | head

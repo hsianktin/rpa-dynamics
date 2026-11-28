@@ -12,6 +12,6 @@ for f in data/fig2_banks/*.gz; do
         *)    gunzip -c "$f" > "$D/$n";;
     esac
 done
-julia --project=. -e 'include("plot_diffusion_pgf.jl"); render_response_fig2_verified("figs/fig2_curve_comparison")'
+julia --project=. -e 'include("src/plot/diffusion_render.jl"); render_response_fig2_verified("figs/fig2_curve_comparison")'
 cp -f figs/fig2_curve_comparison/fig2_verified.pdf figs/fig2_curve_comparison.pdf
 ls -l figs/fig2_curve_comparison.pdf

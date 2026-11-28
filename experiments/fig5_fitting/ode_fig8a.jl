@@ -1,5 +1,6 @@
+include(joinpath(@__DIR__, "..", "..", "src", "common.jl"))
 using DifferentialEquations, Parameters, CSV, DataFrames, Printf
-include("ode_reference.jl")
+include(joinpath(ROOT, "src", "models", "ode_reference.jl"))
 
 # fig8a: binding only, t=0→100, using a grid that starts at 1e-3
 # Use denser early grid: log-spaced from 1e-3 to 1, then linear 0.05 to 100

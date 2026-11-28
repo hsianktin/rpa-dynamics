@@ -1,3 +1,4 @@
+include(joinpath(@__DIR__, "..", "common.jl"))
 using PGFPlotsX, CSV, DataFrames, Printf, Statistics, JSON
 mkpath("figs")
 

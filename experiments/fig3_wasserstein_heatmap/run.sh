@@ -3,6 +3,6 @@
 # Renders from the audited cells.csv shipped in this repository.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"; cd "$ROOT"
-julia --project=. -e 'include("plot_diffusion_pgf.jl"); render_response_fig3("figs/fig3_wasserstein_heatmap")'
-cp -f figures/conversion_accuracy_heatmap.pdf figs/fig3_wasserstein_heatmap.pdf
+julia --project=. -e 'include("src/plot/diffusion_render.jl"); render_response_fig3("figs/fig3_wasserstein_heatmap")'
+cp -f figs/conversion_accuracy_heatmap.pdf figs/fig3_wasserstein_heatmap.pdf
 ls -l figs/fig3_wasserstein_heatmap.pdf

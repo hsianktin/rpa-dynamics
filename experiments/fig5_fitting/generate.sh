@@ -10,15 +10,15 @@ for c in $CASES; do
     mkdir -p "results/gillespie/$c"
     for s in $(seq 0 $((SEEDS-1))); do
         [ -s "results/gillespie/$c/seed_$s.csv" ] && continue
-        julia --project=. multisegment_gillespie.jl "$c" $L $D $((1000+s)) "results/gillespie/$c/seed_$s.csv"
+        julia --project=. src/models/multisegment.jl "$c" $L $D $((1000+s)) "results/gillespie/$c/seed_$s.csv"
     done
 done
-julia --project=. aggregate_results.jl
-julia --project=. ode_reference.jl
-julia --project=. regenerate_fig8a_ode.jl
+julia --project=. experiments/fig5_fitting/aggregate.jl
+julia --project=. src/models/ode_reference.jl
+julia --project=. experiments/fig5_fitting/ode_fig8a.jl
 if [ -n "$BASELINE" ]; then
-    julia --project=. fit.jl --r34 --start-from "$BASELINE"
+    julia --project=. experiments/fig5_fitting/fit.jl --r34 --start-from "$BASELINE"
 else
-    julia --project=. fit.jl --r34
+    julia --project=. experiments/fig5_fitting/fit.jl --r34
 fi
-julia --project=. plot_compare_pgf.jl
+julia --project=. src/plot/compare_render.jl

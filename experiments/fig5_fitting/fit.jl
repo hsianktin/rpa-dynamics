@@ -1,3 +1,4 @@
+include(joinpath(@__DIR__, "..", "..", "src", "common.jl"))
 using Statistics, DelimitedFiles, DifferentialEquations, Parameters, Optim
 
 # The corrected R3.4 fit is deliberately an explicit command-line branch.  The
@@ -6,7 +7,7 @@ using Statistics, DelimitedFiles, DifferentialEquations, Parameters, Optim
 if ("--r34" in ARGS || "--r34-constrained" in ARGS || "--r34-fixed-extension" in ARGS || "--r34-baseline" in ARGS)
     using SHA, JSON, Dates, Random
 
-    const R34_ROOT = @__DIR__
+    const R34_ROOT = ROOT
     const R34_BASELINE = "--r34-baseline" in ARGS
     const R34_PARAMETER_CONVENTION = "released_short1_long2_k12_gt_k21_v1"
     const R34_ARCHIVED_PROTOCOL = "--archived-protocol" in ARGS
@@ -42,7 +43,7 @@ if ("--r34" in ARGS || "--r34-constrained" in ARGS || "--r34-fixed-extension" in
     const R34_EXTENSION_SUFFIX=R34_EXTENSION_FRACTION===nothing ? "" : "_ext"*string(round(Int,100*R34_EXTENSION_FRACTION))*"pct"
     const R34_ARCHIVED_REFERENCE = R34_ARCHIVED_PROTOCOL || "--archived-reference" in ARGS
     const R34_RATE_REFERENCE = let
-        values, names = readdlm(joinpath(@__DIR__,"sources","publications","ding_publication_simulation","para_fitted.csv"), ',', header=true)
+        values, names = readdlm(joinpath(ROOT,"sources","publications","ding_publication_simulation","para_fitted.csv"), ',', header=true)
         column(name) = findfirst(==(name),vec(names))
         row = findfirst(==("wt_150mM_salt"),values[:,column("exp_label")])
         R34_ARCHIVED_REFERENCE ? [6e-6,2e-5,4e-5,8e-4] : Float64[values[row,column(name)] for name in ("k_on","v_close","k_off","v_open")]

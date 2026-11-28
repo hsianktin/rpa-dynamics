@@ -89,7 +89,7 @@ function simulate_binding(;p=ModelParams())
         df[!, "ρ_$(l)_$(r)"] = sol[i, :]
     end
 
-    CSV.write("binding_simulation.csv", df)
+    mkpath(joinpath(@__DIR__,"..","..","results")); CSV.write(joinpath(@__DIR__,"..","..","results","binding_simulation.csv"), df)
     return df
 end
 

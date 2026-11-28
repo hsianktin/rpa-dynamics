@@ -1,4 +1,5 @@
-const DIFFUSION_RESULTS = joinpath(@__DIR__, "results", "diffusion")
+include(joinpath(@__DIR__, "..", "common.jl"))
+
 # Reuse the existing Fig.3 cmapB builder; only inputs, per-panel colour limits,
 # and output location change. Plotting and PDF/SVG/PGF rendering are Julia.
 using CSV,DataFrames,PGFPlotsX,SHA,Printf
@@ -485,7 +486,7 @@ function render_relaxation_figures(output=joinpath(DIFFUSION_RESULTS,"figure_dat
         j>1 && (ax["ylabel"]=""; ax["yticklabels"]="")
         push!(gp,ax)
     end
-    Bbase=joinpath(@__DIR__,"figures","conversion_relaxation")
+    Bbase=joinpath(FIG_DIR,"conversion_relaxation")
     for ext in ("pgf","pdf","svg"); pgfsave(Bbase*"."*ext,gp) end
     run(`pdftoppm -singlefile -png -r 150 $(Bbase*".pdf") $(Bbase)`)
 
@@ -515,7 +516,7 @@ function render_relaxation_figures(output=joinpath(DIFFUSION_RESULTS,"figure_dat
         end
         append!(sources,values(ps))
     end
-    kbase=joinpath(@__DIR__,"figures","detachment_relaxation")
+    kbase=joinpath(FIG_DIR,"detachment_relaxation")
     for ext in ("pgf","pdf","svg");pgfsave(kbase*"."*ext,kgp) end
     run(`pdftoppm -singlefile -png -r 150 $(kbase*".pdf") $(kbase)`)
     CSV.write(kbase*".csv",kev)
@@ -594,7 +595,7 @@ function _response_heatmap(d,out; xcol,ycol,xlabel,ylabel,prefix,boundary=false,
         name = prefix == "fig3" && overlay ? "conversion_accuracy_heatmap" :
                prefix == "binding_W2" ? "binding_accuracy_heatmap" : nothing
         dest = name === nothing ? joinpath(out,prefix*"_"*(overlay ? "with_boundary" : "without_boundary")) :
-               joinpath(@__DIR__, "figures", name)
+               joinpath(FIG_DIR, name)
         for ext in ("pdf","svg","pgf","tex"); pgfsave(dest*"."*ext,gp) end
         run(`pdftoppm -singlefile -png -r 150 $(dest*".pdf") $dest`)
     end
@@ -741,7 +742,7 @@ function render_mean_variance_comparison(output=joinpath(DIFFUSION_RESULTS,"figu
         push!(ax,"\\node[anchor=north west,font=\\small] at (rel axis cs:0.02,.98) {($(Char(Int('a')+j-1)))};")
         push!(gp,ax)
     end
-    base=joinpath(@__DIR__,"figures","coverage_mean_variance")
+    base=joinpath(FIG_DIR,"coverage_mean_variance")
     for ext in ("pdf","svg","pgf")
         pgfsave(base*"."*ext,gp)
     end

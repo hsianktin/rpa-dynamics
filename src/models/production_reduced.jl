@@ -1,6 +1,7 @@
+include(joinpath(@__DIR__, "..", "common.jl"))
 # Shared reduced-model driver. Original five-argument CLI remains supported.
 using Random, Printf, SHA, JSON
-const ROOT=@__DIR__
+
 const SOURCE=joinpath(ROOT,"reduced_markov_base.jl")
 const SOURCE_SHA256=bytes2hex(sha256(read(SOURCE)))
 const SOURCE_TAG="reduced_markov_base.jl@"*SOURCE_SHA256

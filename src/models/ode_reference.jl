@@ -1,3 +1,4 @@
+include(joinpath(@__DIR__, "..", "common.jl"))
 using DifferentialEquations, Parameters, CSV, DataFrames, Printf
 mkpath("results/ode_ref")
 

@@ -1,3 +1,4 @@
+include(joinpath(@__DIR__, "..", "..", "src", "common.jl"))
 using CSV,DataFrames, Statistics
 using PGFPlotsX
 
@@ -110,7 +111,7 @@ if !isempty(ARGS) && ARGS[1] == "--convergence"
         # Heatmap values are absolute relative errors at t=1800.  The shared
         # published colour range is log10(error) in [-3,-1]; values outside
         # that range are deliberately saturated at the colour limits.
-        reference=read(joinpath(@__DIR__,"results/diffusion/grid_D0p1/fig3/plot/heatmap_D0p1_log_cmapB_ticks.jl"),String)
+        reference=read(joinpath(ROOT,"results/diffusion/grid_D0p1/fig3/plot/heatmap_D0p1_log_cmapB_ticks.jl"),String)
         cmap=match(r"colormap\s*=\s*\"([^\"]+)\"",reference).captures[1]
         heat = DataFrame(k12=Float64[],D=Float64[],k_on=Float64[],k_off=Float64[],k21=Float64[],probe=Int[],plug_abs_log=Float64[],exact_abs_log=Float64[],exact_ci_covers_zero=Bool[])
         for row in eachrow(endpoint)

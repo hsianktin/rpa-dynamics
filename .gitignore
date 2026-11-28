@@ -8,3 +8,5 @@ figs/fig3_wasserstein_heatmap/
 results/diffusion/grid_D0p1/**
 !results/diffusion/grid_D0p1/fig3/plot/
 !results/diffusion/grid_D0p1/fig3/plot/**
+figs/*.tex
+figs/*.pgf

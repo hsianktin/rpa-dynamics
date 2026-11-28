@@ -1,29 +1,14 @@
-# Reduced Markov model
-# Reads: CLI only. Writes: banks and CSV under the stem passed on the command line.
+# Reduced Markov model: definitions only.
+# The command-line driver lives in experiments/fig3_wasserstein_heatmap/reduced_bank.jl,
+# so including this file has no side effects.
 #
-a₁ = 20
-a₂ = 30
-L = 5000
-# Paras= [
-#     "0.001",
-#     "0.001",
-#     "0.001",
-#     "0.001",
-#     "1",
-#     "5000",
-#     "1800.0",
-#     "0.0",
-#     "100",
-#     "landscape",
-#     "reduced_test_x",
-#     "none",
-#     "10.0",
-#     "5"
-# ]
-Paras = ARGS
-using DelimitedFiles
-using Parameters 
-# k₁, k₂, k₋₁, k₋₂ are the parameters 
+# Footprints 20 nt and 30 nt are fixed by the construct; the capacity L and the
+# four rates come from a Params value.
+using Random, Parameters
+
+const a₁ = 20
+const a₂ = 30
+
 @with_kw struct Params
     k₁ = 0.0001
     k₂ = 0.1
@@ -31,53 +16,19 @@ using Parameters
     k₋₂ = 0.1
     L = 5000
 end
-# set a dummy Paras when length(ARGS) == 0
-if length(ARGS) == 0
-    Paras = ["0.0001", "0.0001", "0.1", "0.1", "1", "5000", "1800.0", "0.0", "100", "landscape", "reduced_test_x", "none", "10.0", "5"]
-end
 
-k_on = parse(Float64,Paras[1])
-k_off = parse(Float64,Paras[2])
-v_open = parse(Float64,Paras[3])
-v_close = parse(Float64,Paras[4])
-fold = parse(Float64,Paras[5])
-L = parse(Int64,Paras[6])
-T1 = parse(Float64,Paras[7])
-T2 = parse(Float64,Paras[8])
-N_repeat = parse(Int64,Paras[9])
-exp_label = Paras[10]
-if exp_label == "''"
-    exp_label = ""
-end
-simu_label = Paras[11]
-gaps_type = Paras[12]
 
-D1 = D2 = parse(Float64,Paras[13]) # DUMMY VARAIBLES
-saveid = "$(exp_label)_$(simu_label)"
-if length(Paras) == 14
-    dt = parse(Float64,Paras[14])
-else
-    dt = 1.0
-end
-
-params = Params(k₁=k_on, k₂=v_close, k₋₁=k_off, k₋₂=v_open, L=L)
-params′ = Params(k₁=k_on * fold, k₂=v_close, k₋₁=k_off, k₋₂=v_open, L=L)
 ## Auxiliary functions
+
 R(n₁, n₂; params=Params()) = (params.L - a₁ * n₁ - a₂ * n₂)
 ρ̃(n₁, n₂; params=Params()) = 1 - (R(n₁, n₂; params=params) / (R(n₁, n₂; params=params)+ (n₁ + n₂)))
-
-## Transition rates r1: (n₁, n₂) → (n₁ + 1, n₂)
 r₁(n₁, n₂; params=Params()) = params.k₁ * (1-ρ̃(n₁, n₂; params=params))^(a₁ - 1) * R(n₁, n₂; params=params)
-## Transition rates r2: (n₁, n₂) → (n₁ - 1, n₂ + 1)
 r₂(n₁, n₂; params=Params()) = params.k₂ * (1-ρ̃(n₁, n₂; params=params))^(a₂ - a₁) * n₁
-## Transition rates r₋₁: (n₁, n₂) → (n₁ - 1, n₂)
 r₋₁(n₁, n₂; params=Params()) = params.k₋₁ * n₁
-## Transition rates r₋₂: (n₁, n₂) → (n₁ + 1, n₂ - 1)
 r₋₂(n₁, n₂; params=Params()) = params.k₋₂ * n₂
 
-## Stochastic simulation using Gillespie algorithm
 
-using Random
+## Gillespie simulation
 
 function gillespie_simulation!(params::Params, 
             T::Float64;

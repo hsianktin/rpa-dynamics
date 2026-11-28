@@ -9,10 +9,11 @@ no package registration.
 ```
 src/
   common.jl                 ROOT, DATA_DIR, SIM_DIR, FIG_DIR; include this first
-  models/reduced_markov.jl  reduced-model rates (the single source) and updates
+  models/reduced_markov.jl  reduced-model rates and the Gillespie kernel (definitions only)
   models/full_lattice.jl    full agent-based lattice model
   models/utils.jl           shared lattice helpers
-  models/multisegment.jl    multisegment Gillespie (CLI)
+  models/multisegment.jl    multisegment Gillespie
+  experiments/...           every command-line driver; src/ never writes on include
   models/production_reduced.jl  reduced-model production runs (CLI)
   models/ode_reference.jl   hydrodynamic ODE reference (CLI)
   metrics/wasserstein.jl    exact LP optimal transport

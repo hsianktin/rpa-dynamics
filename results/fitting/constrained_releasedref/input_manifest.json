@@ -561,7 +561,7 @@
   "reference_parameter_file_sha256": "93c1582c06fe7ddcf4344cd1ea419662b785be136bb6326fde760816f986daa2",
   "late_weight": 1.0,
   "smooth_exchange": false,
-  "script_sha256": "7079fb16984fa105b7cf1f59fd9b93bb9ff665c6266ceea5c963dcbc41922381",
+  "script_sha256": "12fd600ce61d1342b71037582e05b9f25c77b8f17239840bf26dd4b82b8c3ff7",
   "alpha30_bounds": [
     0.1,
     10.0

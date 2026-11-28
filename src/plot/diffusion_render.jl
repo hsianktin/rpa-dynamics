@@ -548,6 +548,14 @@ function render_response_fig3(output=joinpath(DIFFUSION_RESULTS,"figure_data","f
     source=joinpath(DIFFUSION_RESULTS,"fig3_criterion_comparison","L5000_D0p1","cells.csv")
     d=CSV.read(source,DataFrame); @assert nrow(d)==121
     @assert all(isfinite,d.W2_markov) && all(isfinite,d.W2_ode)
+    # The table is small enough to pin: a silently edited CSV would otherwise
+    # produce a plausible heatmap.  The digest ships beside the table.
+    digest_file = joinpath(dirname(source), "cells.sha256")
+    if isfile(digest_file)
+        expected = strip(read(digest_file, String))
+        actual = bytes2hex(sha256(read(source)))
+        actual == expected || error("Fig.3 source digest mismatch: expected $expected, got $actual")
+    end
     _response_heatmap(d,out; xcol=:k21,ycol=:k12,xlabel=raw"$k_{21}\ (\mathrm{s}^{-1})$",ylabel=raw"$k_{12}\ (\mathrm{s}^{-1})$",prefix="fig3",boundary=true,source=source,config="L=5000; D=0.1; T=1800; paths=4000; snapshots=0:5:1795 s; a1=20; a2=30")
     cp(joinpath(out,"fig3_caption.md"),joinpath(out,"caption.md");force=true)
     open(joinpath(out,"source_manifest.txt"),"w") do io

@@ -62,7 +62,7 @@
   "start_from_sha256": null,
   "unweighted_loss": 0.0009380422398519911,
   "converged": true,
-  "script_sha256": "7079fb16984fa105b7cf1f59fd9b93bb9ff665c6266ceea5c963dcbc41922381",
+  "script_sha256": "12fd600ce61d1342b71037582e05b9f25c77b8f17239840bf26dd4b82b8c3ff7",
   "rates": {
     "ka": 5.1617662298867135e-6,
     "k21": 1.0028004517462947e-7,

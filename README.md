@@ -49,13 +49,13 @@ started from.
 |---|---|---|
 | 2 | two 43 MB banks, shipped gzipped | ~30 s |
 | 3 | 121-cell `cells.csv`, shipped | ~20 s |
-| 4 | none; compiles the sampler and sweeps 9 conditions | hours |
+| 4 | none; compiles the sampler and sweeps a 9 x 9 (k_on, k_off) grid at D=1 | hours |
 | 5 | `data_exp/`, shipped ensembles | fit: minutes; ensembles: hours |
 | 6 | none (ODE) | ~30 s |
 | 7 | none (ODE) | ~60 s |
 
-Figures 2 and 3 assert the SHA-256 of every input against its manifest before
-plotting, so a stale cache fails loudly instead of producing a plausible wrong
+Figure 2 asserts the SHA-256 of every input against its manifest, and Figure 3
+pins the digest of its 121-row source table, before plotting, so a stale cache fails loudly instead of producing a plausible wrong
 figure.
 
 ## What each figure computes
@@ -67,10 +67,12 @@ figure.
   `(k12, k21)` grid, full versus reduced (two panels: Markov, ODE), with the
   `c = 1` heuristic delimiter overlaid.
 - **Fig. 4** — relative accessibility error of the mean-count plug-in and of the
-  exact finite-sector conditional mean, for probe footprints 10, 20, 30.
+  exact finite-sector conditional mean, for probe footprints 10, 20, 30, on a
+  9 x 9 grid of binding and unbinding rates at fixed D=1, k12=1e-3, k21=1e-4.
 - **Fig. 5** — constrained fit of the wild-type traces at 150 mM salt.
 - **Fig. 6** — multi-histone occupancy in log and linear time.
-- **Fig. 7** — facilitated exchange with a `t = 100 s` duty-cycle switch.
+- **Fig. 7** — facilitated exchange in two stages: 20 s of pre-treatment, then a
+  200 s chase after the switch.
 
 ## Known gaps
 

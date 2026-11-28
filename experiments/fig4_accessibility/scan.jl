@@ -216,7 +216,7 @@ for k_on in k_ons
                         for D in Ds
                             global count += 1
                             if !isfile(simu_fname(exp_label,simu_label,count))
-                                cmd=`julia simu_base.jl $k_on $k_off $v_open $v_close $fold $L $T1 $T2 $N $(exp_label) $(simu_label)_$count $gaps_type $D 5`
+                                cmd=`julia src/models/full_lattice.jl $k_on $k_off $v_open $v_close $fold $L $T1 $T2 $N $(exp_label) $(simu_label)_$count $gaps_type $D 5`
                                 push!(cmds,cmd)
                             end
                         end

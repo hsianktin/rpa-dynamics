@@ -46,14 +46,29 @@ are `^function` matches.
 Steps 1 and 2 are mechanical and safe. Steps 3 and 4 change control flow, so
 each one needs a before/after output diff.
 
-## Changes applied in this pass
+## Changes applied
 
-See the commit that accompanies this file; the list below is kept in sync with
-it.
+- **Layout.** Reusable code moved to `src/` (`models/`, `metrics/`, `plot/`,
+  `spatial/`); every figure driver moved to `experiments/figN_*`. Root now holds
+  only `Project.toml`, `Manifest.toml`, `README.md`, `AUDIT.md` and the data
+  directories.
+- **Paths.** `src/common.jl` defines `ROOT`, `DATA_DIR`, `SIM_DIR`, `FIG_DIR` and
+  `data()`/`sim()`/`fig()`. The 60 scattered path literals became ROOT-relative;
+  the duplicate `figures/` output root is gone.
+- **Headers.** Every script now starts with what it computes and what it reads
+  and writes.
+- **Dead code.** `wasserstein_comparison.jl` (superseded by the audited
+  renderers) and the stray `binding_simulation.csv` at the repo root were
+  removed; generated files now land under `results/`.
+- **Verification.** Figures 2, 3, 6, 7 re-rendered after the move; the Fig. 4
+  pipeline re-ran into a fresh directory and its `endpoint.csv`, `dynamics.csv`,
+  `timecourse.csv` and `heatmap_values.csv` are byte-identical to the
+  pre-restructure run. `production_reduced.jl` self-tests pass from the new
+  location.
 
-- Output directory unified: every render writes under `figs/`.
-- `figures/` removed as a second output root.
-- Per-file headers stating inputs, outputs and CLI.
-- Dead/legacy scripts that nothing calls were not deleted, because the
-  manuscript may still reference their outputs; they are listed in
-  `README.md` instead.
+## Still open
+
+`experiments/fig4_accessibility/analyse.jl` (507 lines, no top-level function)
+and `experiments/fig5_fitting/fit.jl` (1143 lines, 7 functions) have not been
+split into functions. The method for that change is a before/after output diff,
+as used above; it is not a rename-and-hope edit.

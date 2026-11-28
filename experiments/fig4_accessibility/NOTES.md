@@ -1,6 +1,6 @@
 # Fig. 4 — accessibility to DNA-binding proteins of footprints 10, 20, 30
 
-Script: `gap_accessibility_analysis_k2_scanning.jl` (copied unchanged into this
+Script: `analyse.jl` (copied unchanged into this
 directory).
 
 ## What it consumes
@@ -10,7 +10,7 @@ an `Int16` array of shape `(6, T+1, paths)` with `T = 1800`, one bank per
 `(k12, k21)` condition. The second invocation mode reads a `inputs.csv` that
 lists the bank paths:
 
-    julia --project=. experiments/fig4_accessibility/gap_accessibility_analysis_k2_scanning.jl \
+    julia --project=. experiments/fig4_accessibility/analyse.jl \
         --convergence <outdir>
 
 ## Why the banks are not shipped

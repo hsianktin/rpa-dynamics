@@ -5,9 +5,9 @@ include(joinpath(@__DIR__, "..", "common.jl"))
 # Shared reduced-model driver. Original five-argument CLI remains supported.
 using Random, Printf, SHA, JSON
 
-const SOURCE=joinpath(ROOT,"reduced_markov_base.jl")
+const SOURCE=joinpath(ROOT,"src","models","reduced_markov.jl")
 const SOURCE_SHA256=bytes2hex(sha256(read(SOURCE)))
-const SOURCE_TAG="reduced_markov_base.jl@"*SOURCE_SHA256
+const SOURCE_TAG="reduced_markov.jl@"*SOURCE_SHA256
 durable(io)=(flush(io);ccall(:fsync,Cint,(Cint,),Base.fd(io)))
 function atomic_write(writer,path)
     tmp=path*".tmp.$(getpid())"
@@ -201,13 +201,13 @@ function run_reduced(k12,k21,paths,stem,base;capacity=5000,horizon=1800.,spacing
     atomic_write(stem*"_timing.csv") do io
         if kon==1e-4 && koff==1e-3
             println(io,"k12,k21,paths,threads,wall_seconds,implementation")
-            println(io,k12,",",k21,",",paths,",",Threads.nthreads(),",",time()-started,",Julia unchanged reduced_markov_base.jl")
+            println(io,k12,",",k21,",",paths,",",Threads.nthreads(),",",time()-started,",Julia unchanged reduced_markov.jl")
         else
             println(io,"k_on,k_off,k12,k21,paths,threads,wall_seconds,implementation")
-            println(io,kon,",",koff,",",k12,",",k21,",",paths,",",Threads.nthreads(),",",time()-started,",Julia unchanged reduced_markov_base.jl")
+            println(io,kon,",",koff,",",k12,",",k21,",",paths,",",Threads.nthreads(),",",time()-started,",Julia unchanged reduced_markov.jl")
         end
     end
-    metadata=Dict("status"=>"complete","paths"=>paths,"seed_start"=>base+1,"L"=>capacity,"format_version"=>3,"dt"=>spacing,"snapshot_count"=>length(times),"channels"=>["covered","N1","N2"],"times"=>time_identity,"k12"=>k12,"k21"=>k21,"k_on"=>kon,"k_off"=>koff,"D"=>nothing,"figure"=>"unspecified","scope"=>"production","implementation"=>"Julia eta-power","source"=>"reduced_markov_base.jl","source_identity"=>SOURCE_TAG,"source_sha256"=>SOURCE_SHA256,"manifest"=>manifest,"initial_n1"=>initial1,"initial_n2"=>initial2)
+    metadata=Dict("status"=>"complete","paths"=>paths,"seed_start"=>base+1,"L"=>capacity,"format_version"=>3,"dt"=>spacing,"snapshot_count"=>length(times),"channels"=>["covered","N1","N2"],"times"=>time_identity,"k12"=>k12,"k21"=>k21,"k_on"=>kon,"k_off"=>koff,"D"=>nothing,"figure"=>"unspecified","scope"=>"production","implementation"=>"Julia eta-power","source"=>"reduced_markov.jl","source_identity"=>SOURCE_TAG,"source_sha256"=>SOURCE_SHA256,"manifest"=>manifest,"initial_n1"=>initial1,"initial_n2"=>initial2)
     ode=reduced_ode(params,times,initial1,initial2)
     atomic_write(stem*"_ode.csv") do io
         println(io,"t,n1,n2")

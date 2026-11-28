@@ -23,8 +23,8 @@ point in the `(short_frac, long_frac)` plane and averaged over the time window.
 ## Regenerating the banks
 
 The three banks above are *summaries* of the ensembles, not the ensembles.
-Producing them requires, per grid cell, a full-model run (`simu_base.jl`) and a
-reduced-model run (`reduced_markov_base.jl`), then the aggregation step. The
+Producing them requires, per grid cell, a full-model run (`src/models/full_lattice.jl`) and a
+reduced-model run (`src/models/reduced_markov.jl`), then the aggregation step. The
 grid and path counts used in the manuscript are recorded in
 `results/diffusion/ACTIVE_STATUS.md` of the research repository
 (D = 100, L = 5000, dt = 1, 4000 full and 4000 reduced paths per cell).

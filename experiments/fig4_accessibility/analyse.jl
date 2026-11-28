@@ -8,23 +8,26 @@ using PGFPlotsX
 # Optional D-convergence analysis.  This branch consumes full-model banks
 # prepared by the existing diffusion/accessibility infrastructure and leaves
 # the original Fig.4 plotting path unchanged when no flag is supplied.
-if !isempty(ARGS) && ARGS[1] == "--convergence"
-    outdir = abspath(ARGS[2]); mkpath(outdir); inp = CSV.read(joinpath(outdir, "inputs.csv"), DataFrame)
-    const L_CONV = 5000; const T_CONV = 1800; const PROBES = (10,20,30)
-    function bank(path, paths)
-        endswith(path, ".bin") || (path *= ".bin")
-        x = reshape(reinterpret(Int16, read(path)), (6, T_CONV + 1, paths))
-        size(x, 1) == 6 || error("expected six-channel C-order accessibility bank")
-        x
-    end
-    function exact_a(g, n, a)
-        m = g + n
-        (g < a || m < a-1) && return 0.0
-        z = float(g)
-        for j in 1:(a-1); z *= (g-j) / (m-j+1); end
-        z / L_CONV
-    end
-    binding_plane = "--binding-plane" in ARGS
+const L_CONV = 5000
+const T_CONV = 1800
+const PROBES = (10, 20, 30)
+
+function read_bank(path, paths, T)
+    endswith(path, ".bin") || (path *= ".bin")
+    x = reshape(reinterpret(Int16, read(path)), (6, T + 1, paths))
+    size(x, 1) == 6 || error("expected six-channel C-order accessibility bank")
+    x
+end
+
+function exact_a(g, n, a, L)
+    m = g + n
+    (g < a || m < a - 1) && return 0.0
+    z = float(g)
+    for j in 1:(a - 1); z *= (g - j) / (m - j + 1); end
+    z / L
+end
+
+function analyse(inp, outdir; binding_plane = false)
     for required in (:k_on, :k_off, :k21)
         required in propertynames(inp) || (inp[!, required] = fill(required == :k_on ? 1e-4 : required == :k_off ? 1e-3 : 1e-6, nrow(inp)))
     end
@@ -36,12 +39,12 @@ if !isempty(ARGS) && ARGS[1] == "--convergence"
         # k12 and k21.  Do not coalesce rows by k12/D: those are intentionally
         # duplicate coordinates in this plane.
         for row in eachrow(inp)
-            x = bank(row.stem, row.paths); npaths = row.paths
+            x = read_bank(row.stem, row.paths, T_CONV); npaths = row.paths
             vals = Float64.(x[:,T_CONV+1,:]); g = L_CONV .- vals[1,:]; n = vals[2,:] .+ vals[3,:]; m = g .+ n
             r = g ./ L_CONV
             for (j,a) in enumerate(PROBES)
                 actual = vals[3+j,:] ./ L_CONV; actual_mean = mean(actual)
-                plug = mean(r) * (mean(g) / mean(m))^(a-1); exact = [exact_a(g[i], n[i], a) for i in eachindex(g)]
+                plug = mean(r) * (mean(g) / mean(m))^(a-1); exact = [exact_a(g[i], n[i], a, L_CONV) for i in eachindex(g)]
                 if actual_mean == 0
                     push!(endpoint, (row.k12,row.D,row.k_on,row.k_off,row.k21,a,NaN,NaN,NaN,NaN,NaN,NaN,npaths,0,actual_mean,plug,mean(exact))); continue
                 end
@@ -56,11 +59,11 @@ if !isempty(ARGS) && ARGS[1] == "--convergence"
         end
     else
     for k12 in sort(unique(inp.k12))
-        rows = sort(inp[inp.k12 .== k12, :],:D); refrow = rows[argmax(rows.D), :]; ref = bank(refrow.stem, refrow.paths)
+        rows = sort(inp[inp.k12 .== k12, :],:D); refrow = rows[argmax(rows.D), :]; ref = read_bank(refrow.stem, refrow.paths, T_CONV)
         refmean = dropdims(mean(ref;dims=3);dims=3)
         refvar = dropdims(var(ref;dims=3);dims=3)
         for row in eachrow(rows)
-            x = bank(row.stem, row.paths); npaths = row.paths; D = row.D
+            x = read_bank(row.stem, row.paths, T_CONV); npaths = row.paths; D = row.D
             for t in 1:(T_CONV+1)
                 vals = Float64.(x[:,t,:]); cov = mean(vals[1,:]) / L_CONV
                 push!(time_rows, (k12,D,t-1,cov,20mean(vals[2,:])/L_CONV,30mean(vals[3,:])/L_CONV,mean(vals[4,:])/L_CONV,mean(vals[5,:])/L_CONV,mean(vals[6,:])/L_CONV))
@@ -70,7 +73,7 @@ if !isempty(ARGS) && ARGS[1] == "--convergence"
             t = T_CONV + 1; vals = Float64.(x[:,t,:]); g = L_CONV .- vals[1,:]; n = vals[2,:] .+ vals[3,:]; m = g .+ n
             r = g ./ L_CONV
             for (j,a) in enumerate(PROBES)
-                actual = vals[3+j,:] ./ L_CONV; plug = mean(r) * (mean(g) / mean(m))^(a-1); exact = [exact_a(g[i], n[i], a) for i in eachindex(g)]
+                actual = vals[3+j,:] ./ L_CONV; plug = mean(r) * (mean(g) / mean(m))^(a-1); exact = [exact_a(g[i], n[i], a, L_CONV) for i in eachindex(g)]
                 mp = plug / mean(actual) - 1; me = mean(exact) / mean(actual) - 1
                 influence = (exact .- (1 + me) .* actual) ./ mean(actual)
                 se = std(influence; corrected=true) / sqrt(npaths)
@@ -104,6 +107,12 @@ if !isempty(ARGS) && ARGS[1] == "--convergence"
     end
     end
     CSV.write(joinpath(outdir,"endpoint.csv"), endpoint); CSV.write(joinpath(outdir,"dynamics.csv"), dyn); CSV.write(joinpath(outdir,"timecourse.csv"), time_rows)
+    return endpoint, dyn, time_rows
+end
+
+if !isempty(ARGS) && ARGS[1] == "--convergence"
+    outdir = abspath(ARGS[2]); mkpath(outdir); inp = CSV.read(joinpath(outdir, "inputs.csv"), DataFrame)
+    endpoint, dyn, time_rows = analyse(inp, outdir; binding_plane = "--binding-plane" in ARGS)
     function savefig(ax, stem)
         pgfsave(joinpath(outdir,stem*".pdf"), ax); pgfsave(joinpath(outdir,stem*".tex"), ax)
         pgfsave(joinpath(outdir,stem*".pgf"), ax)

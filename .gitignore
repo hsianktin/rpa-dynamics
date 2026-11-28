@@ -2,4 +2,7 @@
 figures/
 *.pgf
 *.eps
-/tmp/
+figs/fig2_curve_comparison/
+figs/fig3_wasserstein_heatmap/
+# Decompressed from data/fig2_banks by run.sh
+results/diffusion/grid_D0p1/

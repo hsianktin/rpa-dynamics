@@ -1,49 +1,63 @@
-# RPA dynamics: code for the figures
+# RPA dynamics — code accompanying the manuscript
 
-Code accompanying the manuscript on RPA binding dynamics under volume
-exclusion. It contains two things and nothing else:
-
-1. `src` — the reusable part: the full lattice model, the reduced Markov model
-   (with its hydrodynamic rates), the Wasserstein metric, and the spatial
-   simulator.
-2. `experiments/figN_*` — one directory per figure, each with a `run.sh` that
-   regenerates that figure from the data in this repository.
-
-There is no test suite and no package registration. The scripts here are the
-scripts that produced the figures; they are not a library API.
+Two parts only: the reusable model code, and one directory per figure that
+regenerates it. No test suite, no package registration.
 
 ## Requirements
 
-Julia 1.11 with the environment in `Project.toml`/`Manifest.toml`:
+Julia 1.11 with `Project.toml`/`Manifest.toml`, a C++ compiler with OpenMP,
+and a LaTeX installation (`pdflatex`, used by PGFPlotsX).
 
     julia --project=. -e 'using Pkg; Pkg.instantiate()'
 
-A LaTeX installation is required: every figure is rendered through
-PGFPlotsX, which calls `pdflatex` (not `lualatex`).
-
 ## Figures
 
-| Figure | Directory | Input data | Runtime | Output |
-|---|---|---|---|---|
-| Fig. 6 multi-histone | `experiments/fig6_multi_histone` | none (ODE) | ~30 s | `figs/fig6_multi_histone.pdf` |
-| Fig. 7 facilitated exchange | `experiments/fig7_facilitated_exchange` | none (ODE) | ~60 s | `figs/fig7_facilitated_exchange.pdf` |
-| Fig. 3 Wasserstein heatmap | `experiments/fig3_wasserstein_heatmap` | `data_simu/*.csv.gz` | see below | `figs/fig3_wasserstein_heatmap.pdf` |
+| Figure | Script | Inputs | Runtime |
+|---|---|---|---|
+| Fig. 2 mean/sd curves | `experiments/fig2_curve_comparison/run.sh` | two 43 MB banks, shipped gzipped (`data/fig2_banks`) | ~30 s |
+| Fig. 3 W₂ maps | `experiments/fig3_wasserstein_heatmap/run.sh` | `results/diffusion/fig3_criterion_comparison/L5000_D0p1/cells.csv`, shipped | ~20 s |
+| Fig. 4 probe accessibility | `experiments/fig4_accessibility/generate.sh` | none; compiles the sampler and sweeps 9 conditions | hours |
+| Fig. 5 wild-type fit | `experiments/fig5_fitting/generate.sh` | `data_exp/`, optional baseline parameters | hours |
+| Fig. 6 multi-histone | `experiments/fig6_multi_histone/run.sh` | none (ODE) | ~30 s |
+| Fig. 7 facilitated exchange | `experiments/fig7_facilitated_exchange/run.sh` | none (ODE) | ~60 s |
 
-Run any figure with:
+Figures 2 and 3 are the audited versions: the render functions assert the
+SHA-256 of every input bank against its manifest before plotting, so a
+mismatched cache fails loudly instead of producing a plausible wrong figure.
 
-    bash experiments/fig6_multi_histone/run.sh
+## Generating the data behind figures 2 and 3
 
-## Data
+The banks behind Fig. 2 and the 121-cell table behind Fig. 3 come from the
+same sweep. To regenerate them from scratch:
 
-`data_simu/` holds the reduced-model, full-model and ODE bank summaries that the
-Wasserstein figure consumes (about 7 MB compressed). They are the ensembles used
-in the manuscript; regenerating them from scratch is the expensive step and is
-documented in `experiments/fig3_wasserstein_heatmap/NOTES.md`.
+    julia --project=. results/diffusion/run_grid.jl          # full model, 11x11 grid
+    julia --project=. production_reduced.jl 1e-3 1e-4 4000 <stem> <seed> 5000 1800 1
+    julia --project=. -e 'include("plot_diffusion_pgf.jl"); prepare_fig3_comparison()'
+
+`prepare_fig3_comparison()` writes `results/diffusion/fig3_criterion_comparison/L5000_D0p1/cells.csv`,
+which `render_response_fig3()` consumes. Grid settings used in the manuscript:
+`L = 5000`, `D = 0.1`, `T = 1800`, `dt = 1`, 4000 paths per model, metric window
+`0:5:1795 s`, `a1 = 20`, `a2 = 30`.
+
+## Generating the data behind figure 4
+
+`experiments/fig4_accessibility/generate.sh [outdir] [paths]` compiles
+`src/spatial/sim_access_1s.cpp`, runs the `k12 × k21` grid with OpenMP, writes
+one `Int16` bank per condition plus `inputs.csv`, then runs the accessibility
+analysis. Defaults: `paths = 100`, nine conditions spanning
+`k12 = 10^-6 … 10^-2`.
+
+## Generating the data behind figure 5
+
+`experiments/fig5_fitting/generate.sh [baseline.json]` runs `ode_reference.jl`,
+then `fit.jl --r34`, then `plot_compare_pgf.jl`. The experimental traces are in
+`data_exp/`; the simulated banks are produced by the previous two figures'
+pipelines.
 
 ## Models
 
-The reduced-model rates are defined once, in `reduced_markov_base.jl`, and the
-ODE is derived from the same functions. Do not restate them elsewhere.
+`reduced_markov_base.jl` is the single source of the reduced-model rates; the
+ODE is derived from the same functions.
 
 ```
 R   = L - a1 n1 - a2 n2
@@ -51,12 +65,23 @@ rho = (n1 + n2) / (R + n1 + n2)
 r1  = k1 * (1 - rho)^(a1 - 1) * R
 r2  = k2 * (1 - rho)^(a2 - a1) * n1
 rm1 = k-1 * n1
-rm2 = k-2 * n2          # contraction: n2 -= 1 and n1 += 1
+rm2 = k-2 * n2
 ```
 
-## Status
+## Layout
 
-Figures 6 and 7 regenerate from this repository with no external inputs.
-Figure 3 regenerates from the shipped bank summaries. Figures 2, 4 and 5 depend
-on ensemble banks that are not included; their status is stated in each
-figure's `NOTES.md`.
+```
+simu_base.jl                 full agent-based model
+reduced_markov_base.jl       reduced-model rates and updates
+production_reduced.jl        reduced-model production runs (CLI)
+multisegment_gillespie.jl    full-scale lattice Gillespie (CLI)
+ode_reference.jl             hydrodynamic ODE reference
+plot_diffusion_pgf.jl        all PGFPlotsX renders, with hash assertions
+plot_compare_pgf.jl          curve renders for figures 2 and 5
+diffusion_scanning.jl        accessibility sweep (compiles the C++ sampler)
+results/diffusion/run_grid.jl  resumable grid runner
+src/spatial/sim_access_1s.cpp  spatial sampler
+data_simu/                   bank summaries for the reduced/full/ODE comparison
+data_exp/                    experimental traces
+data/fig2_banks/             two banks for figure 2, gzipped
+```

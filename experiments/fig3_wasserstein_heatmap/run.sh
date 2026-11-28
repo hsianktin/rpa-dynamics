@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# Fig. 3 (squared Wasserstein distance between full and reduced ensembles).
-# Requires data_simu/*.csv.gz, which are shipped. Renders through PGFPlotsX.
+# Fig. 3 (121-cell W2 maps, full vs Markov and full vs ODE).
+# Renders from the audited cells.csv shipped in this repository.
 set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-cd "$ROOT"
-julia --project=. wasserstein_comparison.jl
-mv -f figs/wasserstein_distance_heatmap.pdf figs/fig3_wasserstein_heatmap.pdf
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"; cd "$ROOT"
+julia --project=. -e 'include("plot_diffusion_pgf.jl"); render_response_fig3("figs/fig3_wasserstein_heatmap")'
+cp -f figures/conversion_accuracy_heatmap.pdf figs/fig3_wasserstein_heatmap.pdf
 ls -l figs/fig3_wasserstein_heatmap.pdf

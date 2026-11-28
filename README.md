@@ -85,3 +85,19 @@ data_simu/                   bank summaries for the reduced/full/ODE comparison
 data_exp/                    experimental traces
 data/fig2_banks/             two banks for figure 2, gzipped
 ```
+
+## Known gaps
+
+- `plot_compare_pgf.jl` writes `figs/fig8_mc_vs_ode.pdf` and `figs/fig9_mc_vs_ode.pdf`.
+  The manuscript's `figs/fitting_wt_150mM_salt.pdf` is not produced by any script in
+  this repository; it was vendored separately and its renderer has not been located.
+- `figs/multi_histone.pdf` in the manuscript paper does not match the output of the
+  current `multi_histone.jl`: the two renders differ in aspect ratio and in the curves
+  themselves. The script was never committed, so the parameters used for the
+  published version are not recoverable from history. Re-rendering with the current
+  script is the reproducible option, and the manuscript figure should be replaced
+  with it.
+- The manuscript still points at `curve_comparison.pdf` and
+  `wasserstein_distance_heatmap.pdf`; the audited renderers here produce
+  `fig2_verified.pdf` and `conversion_accuracy_heatmap.pdf`. The manuscript needs
+  its `\includegraphics` paths updated to the audited files.

@@ -87,3 +87,27 @@ figure.
 - The manuscript still includes `curve_comparison.pdf` and
   `wasserstein_distance_heatmap.pdf`; the audited renderers here produce
   `fig2_verified.pdf` and `conversion_accuracy_heatmap.pdf`.
+
+## Code notes
+
+- Three defects were fixed on 2026-11-29: the sampler recorded observations one
+  event late (`multisegment.jl`), the transition comment contradicted the code
+  (`reduced_markov.jl:75`), and the history was popped unconditionally on
+  absorbing exit (`reduced_markov.jl`). The Monte Carlo banks in
+  `results/gillespie/` were regenerated from the corrected sampler.
+- The ODE reference is the `L -> inf` equilibrium, not a short-time mean. At
+  `a=6` and coverage near 0.9 the lattice relaxes slowly because free sites
+  fragment into gaps shorter than the footprint; the sampler reaches the ODE
+  value by `t=20000` while the mean-field curve is there by `t=50`. The
+  sampler was checked three ways (exact enumeration, a per-event invariant
+  check, and the closed-form `z^n` stationary law) and is correct.
+- `compute_derivative!`, `two_type_ode!` and `TwoTypeParams` are defined in both
+  `src/models/ode_reference.jl` and the Fig.7 script; the function bodies are
+  identical. Consolidation is possible now that `ode_reference.jl` has no
+  include-time side effects, but it needs a Fig.7 re-render to verify.
+- Twelve `src/` functions have no caller. `render_response_fig3` is probably the
+  missing Fig.3 renderer rather than dead code; the rest need a check against
+  the archived figure list before removal.
+- `results/diffusion` records `sha256` of `reduced_markov.jl` from commit
+  `fb3e530`; the file has changed since, so that provenance link is broken.
+  The Fig.3 table is now pinned separately by `cells.sha256`.

@@ -1,3 +1,6 @@
+# Facilitated exchange with a duty-cycle switch
+# Reads: none. Writes: figures/facilitated_exchange.pdf.
+#
 using DifferentialEquations
 using Parameters
 using CSV

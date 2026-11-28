@@ -551,7 +551,7 @@
     2220.0,
     2405.0
   ],
-  "script": "/mnt/storage/projects/rpa-dynamics-code/fit.jl",
+  "script": "/mnt/storage/projects/rpa-dynamics-code/experiments/fig5_fitting/fit.jl",
   "reference_source": "sources/publications/ding_publication_simulation/para_fitted.csv",
   "protect_late": false,
   "beta20_bounds": [
@@ -561,7 +561,7 @@
   "reference_parameter_file_sha256": "93c1582c06fe7ddcf4344cd1ea419662b785be136bb6326fde760816f986daa2",
   "late_weight": 1.0,
   "smooth_exchange": false,
-  "script_sha256": "3fbf128fb6c71b228e0ba368d332d7e057f01db5c18f21bc5e231af7dd92a854",
+  "script_sha256": "7079fb16984fa105b7cf1f59fd9b93bb9ff665c6266ceea5c963dcbc41922381",
   "alpha30_bounds": [
     0.1,
     10.0

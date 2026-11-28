@@ -1,3 +1,6 @@
+# Constrained fit to the wild-type traces
+# Reads: data_exp, sources/publications/.../para_fitted.csv. Writes: results/fitting/.
+#
 include(joinpath(@__DIR__, "..", "..", "src", "common.jl"))
 using Statistics, DelimitedFiles, DifferentialEquations, Parameters, Optim
 

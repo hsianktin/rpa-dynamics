@@ -1,3 +1,6 @@
+# Accessibility sweep: compiles the C++ sampler and runs the grid
+# Reads: src/spatial/sim_access_1s.cpp. Writes: banks and inputs.csv in the output directory.
+#
 include(joinpath(@__DIR__, "..", "..", "src", "common.jl"))
 @info "initializing..."
 using Distributed

@@ -1,3 +1,6 @@
+# Multisegment Gillespie simulation
+# CLI: case L D seed outfile. Writes one CSV of theta1/theta2 per seed.
+#
 # multisegment_gillespie.jl
 # Full-scale 1D lattice Gillespie simulation of the multisegment binding model
 # (Eq. (23) of the paper), adapted from the agent-based Simulate() in utils.jl.

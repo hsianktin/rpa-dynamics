@@ -1,3 +1,6 @@
+# Renders for figures 2 and 3
+# Reads: results/diffusion. Writes: figs/. Asserts input hashes before plotting.
+#
 include(joinpath(@__DIR__, "..", "common.jl"))
 
 # Reuse the existing Fig.3 cmapB builder; only inputs, per-panel colour limits,

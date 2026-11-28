@@ -1,3 +1,6 @@
+# Full agent-based lattice model
+# Reads: CLI (T1 T2 N). Writes: data_simu/rsa_plot_<id>.csv.
+#
 
 include("utils.jl")
 simupath = "$(pwd())/data_simu"

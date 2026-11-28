@@ -1,3 +1,6 @@
+# Accessibility analysis and heatmaps
+# Reads: inputs.csv and banks. Writes: endpoint/dynamics/timecourse/heatmap CSVs and PDFs.
+#
 include(joinpath(@__DIR__, "..", "..", "src", "common.jl"))
 using CSV,DataFrames, Statistics
 using PGFPlotsX

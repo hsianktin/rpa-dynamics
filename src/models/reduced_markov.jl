@@ -1,3 +1,6 @@
+# Reduced Markov model
+# Reads: CLI only. Writes: banks and CSV under the stem passed on the command line.
+#
 a₁ = 20
 a₂ = 30
 L = 5000

@@ -1,3 +1,6 @@
+# Multi-histone occupancy, log and linear time
+# Reads: none. Writes: figs/multi_histone2.pdf and results/binding_simulation.csv.
+#
 
 using DifferentialEquations
 using Parameters

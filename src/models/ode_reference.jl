@@ -1,3 +1,6 @@
+# Hydrodynamic ODE reference
+# Reads: none. Writes: results/ode_ref/<case>.csv.
+#
 include(joinpath(@__DIR__, "..", "common.jl"))
 using DifferentialEquations, Parameters, CSV, DataFrames, Printf
 mkpath("results/ode_ref")

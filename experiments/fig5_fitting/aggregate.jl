@@ -1,3 +1,6 @@
+# Aggregate per-seed CSVs into mean and sd
+# Reads: results/gillespie/<case>/seed_*.csv. Writes: aggregated.csv.
+#
 include(joinpath(@__DIR__, "..", "..", "src", "common.jl"))
 using DataFrames, CSV, Printf, Statistics
 

@@ -1,3 +1,6 @@
+# Curve comparisons for figure 5
+# Reads: results/gillespie/*/aggregated.csv and results/ode_ref. Writes: figs/.
+#
 include(joinpath(@__DIR__, "..", "common.jl"))
 using PGFPlotsX, CSV, DataFrames, Printf, Statistics, JSON
 mkpath("figs")

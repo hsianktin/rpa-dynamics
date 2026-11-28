@@ -1,3 +1,6 @@
+# Squared Wasserstein distance by exact linear programming
+# Reads: two sample sets. Writes: nothing.
+#
 # Shared manuscript OT functions, extracted without changing default arithmetic.
 using ExactOptimalTransport, Tulip, Distances
 """

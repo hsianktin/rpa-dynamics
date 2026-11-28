@@ -1,3 +1,6 @@
+# Lattice helpers shared by the full model
+# Reads: none. Writes: none.
+#
 using Random
 using StatsBase
 using DelimitedFiles

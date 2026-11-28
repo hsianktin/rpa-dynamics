@@ -1,3 +1,6 @@
+# ODE reference for the fig8a conditions
+# Reads: none. Writes: results/ode_ref/fig8a_*.csv.
+#
 include(joinpath(@__DIR__, "..", "..", "src", "common.jl"))
 using DifferentialEquations, Parameters, CSV, DataFrames, Printf
 include(joinpath(ROOT, "src", "models", "ode_reference.jl"))

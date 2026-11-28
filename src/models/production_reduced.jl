@@ -1,3 +1,6 @@
+# Reduced-model production runs
+# CLI: k12 k21 paths stem seed [L T dt [n1 n2]]. Writes <stem>_*.bin/_csv and a run manifest.
+#
 include(joinpath(@__DIR__, "..", "common.jl"))
 # Shared reduced-model driver. Original five-argument CLI remains supported.
 using Random, Printf, SHA, JSON

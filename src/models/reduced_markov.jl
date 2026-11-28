@@ -157,6 +157,8 @@ function align_trajectory_to_time_grid(x_history,t_history; dt=1)
     return x_aligned, time_grid
 end
 
+# Script section: only runs when this file is executed directly, never on include.
+if abspath(PROGRAM_FILE) == abspath(@__FILE__)
 if !isfile("data_simu/reduced_markov_plot_$saveid.csv")
     paras = [k_on,k_off,v_open,v_close,fold,L,T1,T2,D1] # assuming D1=D2
     paras = [convert(Float64,x) for x in paras]
@@ -188,3 +190,4 @@ if !isfile("data_simu/reduced_markov_plot_$saveid.csv")
     end
     run_flow(N_repeat)
 end
+end  # PROGRAM_FILE guard

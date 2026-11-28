@@ -66,13 +66,13 @@ params′ = Params(k₁=k_on * fold, k₂=v_close, k₋₁=k_off, k₋₂=v_open
 R(n₁, n₂; params=Params()) = (params.L - a₁ * n₁ - a₂ * n₂)
 ρ̃(n₁, n₂; params=Params()) = 1 - (R(n₁, n₂; params=params) / (R(n₁, n₂; params=params)+ (n₁ + n₂)))
 
-## Transition rates r1: (n₁, n₂) -> (n₁ + 1, n₂)
+## Transition rates r1: (n₁, n₂) → (n₁ + 1, n₂)
 r₁(n₁, n₂; params=Params()) = params.k₁ * (1-ρ̃(n₁, n₂; params=params))^(a₁ - 1) * R(n₁, n₂; params=params)
-## Transition rates r2: (n₁, n₂) -> (n₁ - 1, n₂ + 1)
+## Transition rates r2: (n₁, n₂) → (n₁ - 1, n₂ + 1)
 r₂(n₁, n₂; params=Params()) = params.k₂ * (1-ρ̃(n₁, n₂; params=params))^(a₂ - a₁) * n₁
-## Transition rates r₋₁: (n₁, n₂) -> (n₁ - 1, n₂)
+## Transition rates r₋₁: (n₁, n₂) → (n₁ - 1, n₂)
 r₋₁(n₁, n₂; params=Params()) = params.k₋₁ * n₁
-## Transition rates r₋₂: (n₁, n₂) -> (n₁ + 1, n₂ - 1)
+## Transition rates r₋₂: (n₁, n₂) → (n₁ + 1, n₂ - 1)
 r₋₂(n₁, n₂; params=Params()) = params.k₋₂ * n₂
 
 ## Stochastic simulation using Gillespie algorithm
@@ -97,18 +97,18 @@ function gillespie_simulation!(params::Params,
             r₋₂(n₁, n₂; params=params)
         ]
 
-        rate_sum = sum(rates)
-        if rate_sum == 0
+        Λ = sum(rates)
+        if Λ == 0
             break
         end
 
         # Time until the next reaction
-        τ = -log(rand()) / rate_sum
+        τ = -log(rand()) / Λ
         Δt + τ > T && break          # the next reaction lies beyond the horizon
         Δt += τ
 
         # Selecting the next reaction
-        reaction_cumsum = cumsum(rates) / rate_sum
+        reaction_cumsum = cumsum(rates) / Λ
         rand_val = rand()
         reaction_index = findfirst(≥(rand_val), reaction_cumsum)
 

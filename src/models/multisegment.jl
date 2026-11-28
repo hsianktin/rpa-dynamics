@@ -10,13 +10,13 @@
 #   * State (l,r): l peeled off left, r off right. Bound segments b = m-l-r,
 #     occupying b*a consecutive sites.
 #   * Events per particle:
-#       - wrap left/right (l,r)->(l-1,r)/(l,r-1): rate k+ IF a consecutive
+#       - wrap left/right (l,r) → (l-1,r)/(l,r-1): rate k₊ IF a consecutive
 #         sites adjacent to the bound block are open (actual vacancy).
-#       - peel left/right (l,r)->(l+1,r)/(l,r+1): rate k-, unconstrained.
-#       - last segment (b==1): dissociation at rate k- (total).
+#       - peel left/right (l,r) → (l+1,r)/(l,r+1): rate k₋, unconstrained.
+#       - last segment (b = 1): dissociation at the total rate k₋.
 #       - diffuse left/right: rate D if target site open (1-site hop).
 #   * Binding from solution: at each run of >= a consecutive open sites,
-#     rate m*ka per position (ka per entrance state); particle enters a uniform random edge state
+#     rate m·kₐ per position (ka per entrance state); particle enters a uniform random edge state
 #     (l+r = m-1), occupying a sites.
 #   * Coverage theta = sum over particles of a*(m-l-r) / L.
 
@@ -130,45 +130,45 @@ end
 # Doob-Gillespie step
 # ---------------------------------------------------------------------------
 function total_rate(sys::MGSystem)
-    total = 0.0
+    Λ = 0.0
     for typ in 1:length(sys.spec)
         if sys.nbind[typ] > 0
-            total += sys.nbind[typ] * sys.spec[typ].ka * sys.spec[typ].m
+            Λ += sys.nbind[typ] * sys.spec[typ].ka * sys.spec[typ].m
         end
     end
     for p in sys.parts
         blen = bound_len(p); a = p.a; pos = p.pos
         # wrap
         if p.l > 0 && is_open_run(sys, pos - a, a)
-            total += sys.spec[p.typ].kp
+            Λ += sys.spec[p.typ].kp
         end
         if p.r > 0 && is_open_run(sys, pos + blen, a)
-            total += sys.spec[p.typ].kp
+            Λ += sys.spec[p.typ].kp
         end
         # peel
         if p.l + p.r < p.m - 1
-            total += 2 * sys.spec[p.typ].km
+            Λ += 2 * sys.spec[p.typ].km
         else
-            total += sys.spec[p.typ].km
+            Λ += sys.spec[p.typ].km
         end
         # diffuse
-        is_open_run(sys, pos - 1, 1) && (total += sys.D)
-        is_open_run(sys, pos + blen, 1) && (total += sys.D)
+        is_open_run(sys, pos - 1, 1) && (Λ += sys.D)
+        is_open_run(sys, pos + blen, 1) && (Λ += sys.D)
     end
-    return total
+    return Λ
 end
 
-function execute_event!(sys::MGSystem, total::Float64)
-    u = total * rand()
+function execute_event!(sys::MGSystem, Λ::Float64)
+    ξ = Λ * rand()
     # 1) binding
     for typ in 1:length(sys.spec)
-        n = sys.nbind[typ]; ka = sys.spec[typ].ka
-        if n > 0 && ka > 0
-            r = n * ka * sys.spec[typ].m
-            if u < r
+        n = sys.nbind[typ]; kₐ = sys.spec[typ].ka
+        if n > 0 && kₐ > 0
+            λ = n * kₐ * sys.spec[typ].m
+            if ξ < λ
                 do_bind!(sys, typ); return
             end
-            u -= r
+            ξ -= λ
         end
     end
     # 2) particles
@@ -176,61 +176,61 @@ function execute_event!(sys::MGSystem, total::Float64)
         sp = sys.spec[p.typ]; blen = bound_len(p); a = p.a; pos = p.pos
         # wrap left
         if p.l > 0 && is_open_run(sys, pos - a, a)
-            if u < sp.kp
+            if ξ < sp.kp
                 p.l -= 1; p.pos = idx(pos - a, sys.L)
                 set_block!(sys, p.pos, p.pos + a - 1, p.id); return
             end
-            u -= sp.kp
+            ξ -= sp.kp
         end
         # wrap right
         if p.r > 0 && is_open_run(sys, pos + blen, a)
-            if u < sp.kp
+            if ξ < sp.kp
                 p.r -= 1
                 set_block!(sys, pos + blen, pos + blen + a - 1, p.id); return
             end
-            u -= sp.kp
+            ξ -= sp.kp
         end
         # peel
         if p.l + p.r < p.m - 1
             # left
-            if u < sp.km
+            if ξ < sp.km
                 set_block!(sys, pos, pos + a - 1, Int32(0))
                 p.l += 1; p.pos = idx(pos + a, sys.L); return
             end
-            u -= sp.km
+            ξ -= sp.km
             # right
-            if u < sp.km
+            if ξ < sp.km
                 set_block!(sys, pos + blen - a, pos + blen - 1, Int32(0))
                 p.r += 1; return
             end
-            u -= sp.km
+            ξ -= sp.km
         else
             # dissociation
-            if u < sp.km
+            if ξ < sp.km
                 dissociate!(sys, i); return
             end
-            u -= sp.km
+            ξ -= sp.km
         end
         # diffuse left
         if is_open_run(sys, pos - 1, 1)
-            if u < sys.D
+            if ξ < sys.D
                 set_block!(sys, pos + blen - 1, pos + blen - 1, Int32(0))
                 p.pos = idx(pos - 1, sys.L)
                 set_block!(sys, p.pos, p.pos, p.id); return
             end
-            u -= sys.D
+            ξ -= sys.D
         end
         # diffuse right
         if is_open_run(sys, pos + blen, 1)
-            if u < sys.D
+            if ξ < sys.D
                 set_block!(sys, pos, pos, Int32(0))
                 p.pos = idx(pos + 1, sys.L)
                 set_block!(sys, pos + blen, pos + blen, p.id); return
             end
-            u -= sys.D
+            ξ -= sys.D
         end
     end
-    @error "event selection failed (u=$u total=$total)"
+    @error "event selection failed (ξ=$ξ Λ=$Λ)"
 end
 
 function coverage(sys::MGSystem)
@@ -272,22 +272,22 @@ function simulate!(sys::MGSystem, t0::Float64, grid::Vector{Float64})
             out1[gi] = th1; out2[gi] = th2
             gi += 1; continue
         end
-        total = total_rate(sys)
-        if total == 0
+        Λ = total_rate(sys)
+        if Λ == 0
             th1, th2 = coverage(sys)
             while gi <= n
                 out1[gi] = th1; out2[gi] = th2; gi += 1
             end
             break
         end
-        δt = -log(rand()) / total
+        δt = -log(rand()) / Λ
         if t + δt > tgt
             # No event in [t, tgt]: the state at tgt is the current state.
             # Redraw from tgt; the waiting time is memoryless.
             t = tgt
             continue
         end
-        execute_event!(sys, total)
+        execute_event!(sys, Λ)
         t += δt
     end
     return out1, out2

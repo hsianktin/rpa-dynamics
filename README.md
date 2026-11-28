@@ -88,6 +88,17 @@ figure.
   `wasserstein_distance_heatmap.pdf`; the audited renderers here produce
   `fig2_verified.pdf` and `conversion_accuracy_heatmap.pdf`.
 
+## Style
+
+Julia code writes mathematics in Unicode wherever the symbol carries meaning:
+
+- rates `k₊`, `k₋`, `kₐ`; total propensity `Λ`; uniform draw `ξ`;
+  occupancies `θ`, `ρ`, `η`; vacancy fraction `φ`; weights `μ`, `ν`.
+- `≈`, `≪`, `≫`, `∈`, `≤`, `≥`, `→` in comments and docstrings.
+- Plumbing stays ASCII: `nbind`, `total_rate`, `seed`, `outdir`, file names.
+- CSV column headers stay ASCII (`theta1`, `theta2`); they are interfaces, not
+  mathematics.
+
 ## Code notes
 
 - Three defects were fixed on 2026-11-29: the sampler recorded observations one

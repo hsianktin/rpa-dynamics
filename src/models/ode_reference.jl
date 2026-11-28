@@ -16,13 +16,13 @@ end
 generate_indices(m) = [(l, r) for l in 0:m, r in 0:m if l + r < m]
 generate_indices_num(m) = length(generate_indices(m))
 
-function compute_derivative!(dρ, ρ, indices, m, a, k₊, k₋, kₐ, η, vac)
+function compute_derivative!(dρ, ρ, indices, m, a, k₊, k₋, kₐ, η, φ)
     state_map = Dict((l, r) => i for (i, (l, r)) in enumerate(indices))
     for (i, (l, r)) in enumerate(indices)
         total = l + r
         d = 0.0
         if total == m - 1
-            d += kₐ * η^(a-1) * vac
+            d += kₐ * η^(a-1) * φ
             d -= k₋ * ρ[i]
             for (dl, dr) in [(-1, 0), (0, -1)]
                 nl, nr = l + dl, r + dr
@@ -64,11 +64,11 @@ function two_type_ode!(dρ, ρ, p, t)
     ρ1 = @view ρ[1:n1]; ρ2 = @view ρ[n1+1:end]
     covered1 = sum(a1*(m1-l-r)*ρ1[j] for (j,(l,r)) in enumerate(indices1))
     covered2 = sum(a2*(m2-l-r)*ρ2[j] for (j,(l,r)) in enumerate(indices2))
-    vac = 1.0 - (covered1 + covered2)
-    sum_rho = sum(ρ1) + sum(ρ2)
-    η = sum_rho > 0 ? vac / (vac + sum_rho) : 1.0
-    compute_derivative!(@view(dρ[1:n1]), ρ1, indices1, m1, a1, k₊1, k₋1, kₐ1, η, vac)
-    compute_derivative!(@view(dρ[n1+1:end]), ρ2, indices2, m2, a2, k₊2, k₋2, kₐ2, η, vac)
+    φ = 1.0 - (covered1 + covered2)
+    Σρ = sum(ρ1) + sum(ρ2)
+    η = Σρ > 0 ? φ / (φ + Σρ) : 1.0
+    compute_derivative!(@view(dρ[1:n1]), ρ1, indices1, m1, a1, k₊1, k₋1, kₐ1, η, φ)
+    compute_derivative!(@view(dρ[n1+1:end]), ρ2, indices2, m2, a2, k₊2, k₋2, kₐ2, η, φ)
 end
 
 function solve_two_stage(p::TwoTypeParams; tspan2::Tuple{Float64,Float64})
@@ -86,11 +86,11 @@ function solve_two_stage(p::TwoTypeParams; tspan2::Tuple{Float64,Float64})
                        tspan2, p.dt, sol1[end][1:n1], zeros(n2))
     prob2 = ODEProblem(two_type_ode!, vcat(p2.init_state1, p2.init_state2), p2.tspan, p2)
     sol2 = solve(prob2, Tsit5(), saveat=p2.dt, abstol=1e-12, reltol=1e-12)
-    th1a = [sum(p.a1*(p.m1-l-r)*sol1.u[i][j] for (j,(l,r)) in enumerate(indices1)) for i in 1:length(sol1)]
-    th2a = [sum(p.a2*(p.m2-l-r)*sol1.u[i][j+n1] for (j,(l,r)) in enumerate(indices2)) for i in 1:length(sol1)]
-    th1b = [sum(p.a1*(p.m1-l-r)*sol2.u[i][j] for (j,(l,r)) in enumerate(indices1)) for i in 1:length(sol2)]
-    th2b = [sum(p.a2*(p.m2-l-r)*sol2.u[i][j+n1] for (j,(l,r)) in enumerate(indices2)) for i in 1:length(sol2)]
-    df = DataFrame(t=vcat(sol1.t, sol2.t[2:end]), theta1=vcat(th1a, th1b[2:end]), theta2=vcat(th2a, th2b[2:end]))
+    θ₁ᵃ = [sum(p.a1*(p.m1-l-r)*sol1.u[i][j] for (j,(l,r)) in enumerate(indices1)) for i in 1:length(sol1)]
+    θ₂ᵃ = [sum(p.a2*(p.m2-l-r)*sol1.u[i][j+n1] for (j,(l,r)) in enumerate(indices2)) for i in 1:length(sol1)]
+    θ₁ᵇ = [sum(p.a1*(p.m1-l-r)*sol2.u[i][j] for (j,(l,r)) in enumerate(indices1)) for i in 1:length(sol2)]
+    θ₂ᵇ = [sum(p.a2*(p.m2-l-r)*sol2.u[i][j+n1] for (j,(l,r)) in enumerate(indices2)) for i in 1:length(sol2)]
+    df = DataFrame(t=vcat(sol1.t, sol2.t[2:end]), theta1=vcat(θ₁ᵃ, θ₁ᵇ[2:end]), theta2=vcat(θ₂ᵃ, θ₂ᵇ[2:end]))
     return df
 end
 
@@ -102,14 +102,14 @@ function one_type_ode!(dρ, ρ, p, t)
     n = length(inv_map)
     num = sum(ρ)
     cov = sum(a * (m - l - r) * ρ[j] for (j, (l, r)) in enumerate(inv_map))
-    vac = 1.0 - cov
-    η = vac / (vac + num)
+    φ = 1.0 - cov
+    η = φ / (φ + num)
     for i in 1:n
         l, r = inv_map[i]
         total = l + r
         d = 0.0
         if total == m - 1
-            d += kₐ * η^(a-1) * vac - k₋ * ρ[i]
+            d += kₐ * η^(a-1) * φ - k₋ * ρ[i]
             for (dl, dr) in [(-1,0),(0,-1)]
                 (l+dl, r+dr) in inv_map && (d += k₋ * ρ[findfirst(==((l+dl,r+dr)), inv_map)] - k₊ * η^a * ρ[i])
             end

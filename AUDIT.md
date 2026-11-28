@@ -102,3 +102,31 @@ identity. The shipped `results/diffusion/grid_D0p1/...` files record the hash
 from commit `fb3e530`; the file has changed since. Resuming an existing stem now
 fails with "source mismatch", and the fixes above change the hash again. Either
 regenerate into new stems or accept the historical hash as part of the record.
+
+## Where the Fig.8 monomeric gap comes from
+
+The corrected sampler sits 2.3% below the ODE reference at t=100 for
+`fig8a_monomeric`. Three independent checks say the sampler is not the cause:
+
+1. **Exact enumeration.** On a ring of 18 sites with a=6, the exact stationary
+   coverage is 0.75745 and the sampler gives 0.75708 +/- 0.00627.
+2. **Invariant check.** The stored binding-slot count equals a brute-force count
+   at every one of 20000 consecutive events for L=18, 36 and 60.
+3. **Closed form.** Detailed balance gives pi(config) proportional to z^n with
+   z = ka/kd, so theta(L) = sum_n a*n*N_n*z^n / (L sum_n N_n*z^n), where
+   N_n = L/(L-n(a-1)) * C(L-n(a-1), n) is the number of ways to place n rods on
+   a ring. This reproduces the enumeration exactly at z=5 (0.75745, 0.74725,
+   0.75888, 0.76666, 0.76921 for L=18,24,30,36,42) and gives the ODE value
+   0.90285 as L grows.
+
+So the equilibrium is the ODE. The gap is kinetic: with a=6 at theta about 0.9
+the free sites fragment into gaps shorter than 6, which no insertion can use,
+and without diffusion the chain needs a desorption to repair each such gap. The
+sampler reaches 0.8975 at t=20000 for L=36, matching the closed form, while the
+mean-field ODE is already at its equilibrium by t=50. At D=0.1, which is what
+Fig.8 actually uses, diffusion removes the trapping and the t=100 value rises to
+0.879.
+
+Consequence: the ODE reference is the correct L->infinity equilibrium but not a
+valid short-time mean for a=6 at high coverage. Curves agree at moderate
+coverage and at late times.

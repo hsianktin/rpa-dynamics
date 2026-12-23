@@ -499,6 +499,16 @@ elseif "--r34-manuscript" in ARGS
 
     render_r34_validation(include_detachment=true)
     exit()
+elseif "--fig5-manuscript" in ARGS
+
+    # Fig. 5 manuscript panel: archived reference versus the constrained
+    # wild-type fit.  Inputs are shipped under results/fitting/constrained_releasedref.
+    render_r34_fitting(inputdir="results/fitting/constrained_releasedref",
+        outputbase="figs/fitting_wt_150mM_salt", plotted_folds=[0,1,4,10,25],
+        panel_width="2.4in", panel_height="2.5in", ymax=1.45,
+        manuscript_style=true,
+        panel_specs=[("a","reference","Archived reference"), ("b","fit","Optimized fit")])
+    exit()
 elseif "--r34-reference-holdout" in ARGS
     render_r34_reference_holdout()
     exit()

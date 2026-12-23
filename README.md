@@ -1,84 +1,198 @@
-# RPA dynamics — code accompanying the manuscript
+# Stochastic dynamics of RPA on single-stranded DNA
 
-This repository contains the code used to produce the figures in the current
-manuscript on RPA dynamics.
+This repository contains the Julia and C++ code accompanying the manuscript
+**“Exclusion and internal structure in the association/dissociation kinetics
+of DNA-binding proteins in the fast diffusion limit”** by Xiangting Li and
+Tom Chou.
 
-The earlier 2023 RPA-model code is maintained separately at
-[hsianktin/RPA_model](https://github.com/hsianktin/RPA_model).
+The code implements a hierarchy of models for sequence-independent
+DNA-binding proteins that diffuse on single-stranded DNA (ssDNA), bind and
+unbind, switch between binding modes, and form multisegment contacts. The
+microscopic lattice simulation that first described RPA binding, unbinding,
+mode switching, and diffusion on long ssDNA was introduced by
+[Ding et al. (2023)](https://doi.org/10.1038/s41467-023-39579-y); its original
+simulation code is maintained in
+[hsianktin/RPA_model](https://github.com/hsianktin/RPA_model). The present
+repository develops the reduced Markov and mean-field descriptions, compares
+them with the reference lattice process, and connects them to experimental
+RPA coverage traces.
 
-## Layout
+![Schematic of the RPA–ssDNA kinetic model](./figs/schematics-1.png)
+
+*Schematic of the RPA–ssDNA model. (a) RPA molecules bind, unbind, switch
+between conformations, and diffuse along ssDNA under volume exclusion; arrows
+mark allowed and blocked transitions. (b) A lattice configuration with gap
+lengths and protein footprints. (c) The corresponding reduced state space in
+which bound proteins are represented by conformation states with occupation
+numbers subject to exclusion.*
+
+## Mathematical model
+
+The ssDNA is represented as a one-dimensional lattice of length $L$. The
+model is a discrete hard-core lattice gas (the lattice Tonks-gas description):
+an RPA molecule in conformation $\sigma=1$ or $\sigma=2$ occupies a contiguous
+footprint of $a_1=20$ or $a_2=30$ nucleotides, respectively, and two molecules
+cannot overlap. The microscopic dynamics include binding from solution
+($k_a$), unbinding ($k_d$), conformation switching ($k_{12}$, $k_{21}$), and
+nearest-neighbour diffusion ($D$). Bulk protein concentration enters through
+the association rate.
+
+In the fast-diffusion regime, positional equilibration is much faster than
+binding, unbinding, and switching. The gap statistics of the hard-core lattice
+model then reduce the dynamics to a Markov chain for the occupation numbers
+$(n_1,n_2)$ of the two conformations. Its mean-field limit is a closed
+hydrodynamic ODE system for the occupation fractions. The repository
+implements and compares:
+
+- **Full lattice process** — an agent-based continuous-time simulation tracking
+  positions and conformations of individual proteins (`src/models/full_lattice.jl`).
+- **Reduced Markov model** — an exact fast-diffusion reduction in $(n_1,n_2)$
+  with gap-dependent rate functions (`src/models/reduced_markov.jl`,
+  `src/models/production_reduced.jl`).
+- **Hydrodynamic ODE reference** — the corresponding deterministic mean-field
+  equations (`src/models/ode_reference.jl`).
+- **Multisegment model** — a protein composed of $m$ segments, each covering
+  $a$ sites, with internal state $(l,r)$ recording segments peeled from the left
+  and right ends. This model describes internal structure and facilitated
+  exchange (`src/models/multisegment.jl`).
+- **Spatial accessibility** — C++ samplers for the accessibility of ssDNA to
+  additional DNA-binding proteins of footprints 10, 20, and 30
+  (`src/spatial/`).
+
+Model predictions are compared through the time-averaged squared
+Wasserstein-2 distance between occupation distributions, and the ODE model is
+fitted to wild-type RPA coverage traces at 150 mM salt.
+
+## Code structure
 
 ```text
 src/
-  common.jl                 ROOT-relative path helpers
-  models/                   reduced Markov, full lattice, multisegment models
-  metrics/                  Wasserstein distance
-  plot/                     figure renderers
-  spatial/                  accessibility sampler
+  common.jl                    ROOT-relative path helpers
+  models/
+    full_lattice.jl            full agent-based lattice process
+    reduced_markov.jl          fast-diffusion reduced Markov chain
+    production_reduced.jl      production driver with provenance manifests
+    ode_reference.jl           hydrodynamic ODE reference
+    multisegment.jl            multisegment Gillespie process
+    fit_r34.jl, fit_options.jl constrained fitting and parameter handling
+  metrics/wasserstein.jl       Wasserstein-2 comparison
+  plot/compare_render.jl       curve and fitting renderers
+  plot/diffusion_render.jl     diffusion and heatmap renderers
+  spatial/                     C++ accessibility samplers
 experiments/
-  fig2_curve_comparison/    mean/std coverage curves
-  fig3_wasserstein_heatmap/ 121-cell W2 maps
-  fig4_accessibility/       spatial accessibility sweep
-  fig5_fitting/             wild-type fitting and comparisons
-  fig6_multi_histone/       multi-histone kinetics
-  fig7_facilitated_exchange/facilitated exchange
-data/                       shipped input banks and experimental traces
-results/                    generated results and fitted parameters
-figs/                       rendered figures
+  fig2_curve_comparison/       mean/std coverage curves and reduced-model comparison
+  fig3_wasserstein_heatmap/    121-cell W2 maps and reduced-model banks
+  fig4_accessibility/          spatial accessibility sweep
+  fig5_fitting/                wild-type fit, ODE comparisons, MC references
+  fig6_multi_histone/          multisegment and multi-histone kinetics
+  fig7_facilitated_exchange/   facilitated exchange after a concentration switch
+data/                          shipped lattice and reduced-model banks
+data_exp/                      experimental RPA coverage traces
+data_simu/                     shipped simulation inputs and cached W2 tables
+sources/publications/          archived fitted parameters from the 2023 study
+results/                       generated intermediate results and fitted parameters
+figs/                          rendered figures
 ```
+
+Each experiment directory contains its driver (`run.sh` or `generate.sh`) and
+a `NOTES.md` recording the inputs, outputs, and any archived-figure
+post-processing. The C++ sources in `src/spatial/` are built with the system
+C++ compiler.
 
 ## Requirements
 
-- Julia **1.11.3**. The pinned environment is in `Project.toml` and
+- Julia **1.11.3** with the pinned environment in `Project.toml` and
   `Manifest.toml`.
-- A C++ compiler and OpenMP for `experiments/fig4_accessibility/`.
+- A C++ compiler with OpenMP support for the spatial accessibility sweep.
 
-Install the environment once from the repository root:
+Install the Julia environment once from the repository root:
 
 ```bash
 julia --project=. -e 'using Pkg; Pkg.instantiate()'
 ```
 
-## Reproducing the figures
+## Reproducing the results
 
-Run the commands from the repository root. Each driver creates any missing
-output directories and writes only under `results/`, `.render/`, or `figs/`.
+Run commands from the repository root. The scripts create missing output
+directories and write only under `results/`, `.render/`, or `figs/`.
 
-| Figure | Command | Main output | Typical runtime |
-|---|---|---|---|
-| 2 | `bash experiments/fig2_curve_comparison/run.sh` | `figs/fig2_curve_comparison.pdf` | ~30 s |
-| 3 | `bash experiments/fig3_wasserstein_heatmap/run.sh` | `figs/fig3_wasserstein_heatmap.pdf` | ~20 s |
-| 4 | `bash experiments/fig4_accessibility/generate.sh` | `results/fig4_accessibility/` | hours |
-| 5 | `bash experiments/fig5_fitting/generate.sh` | fitted results and comparison inputs | minutes to hours |
-| 6 | `bash experiments/fig6_multi_histone/run.sh` | `figs/fig6_multi_histone.pdf` | ~30 s |
-| 7 | `bash experiments/fig7_facilitated_exchange/run.sh` | `figs/fig7_facilitated_exchange.pdf` | ~60 s |
-| 8–9 | generated by `experiments/fig5_fitting/generate.sh` | `figs/fig8_mc_vs_ode.pdf`, `figs/fig9_mc_vs_ode.pdf` | — |
+| Task | Command | Main output |
+|---|---|---|
+| Curve comparison, manuscript Fig. 2 | `julia --project=. experiments/fig2_curve_comparison/wasserstein_comparison.jl` | `figs/curve_comparison.pdf` |
+| W2 heatmap, manuscript Fig. 3 | same command | `figs/wasserstein_distance_heatmap.pdf` |
+| Mean/std curve workflow | `bash experiments/fig2_curve_comparison/run.sh` | `figs/fig2_curve_comparison.pdf` |
+| Reduced-model W2 map workflow | `bash experiments/fig3_wasserstein_heatmap/run.sh` | `figs/fig3_wasserstein_heatmap.pdf` |
+| Spatial accessibility, manuscript Fig. 4 | `bash experiments/fig4_accessibility/generate.sh` | `results/fig4_accessibility/` (hours) |
+| Fit and render manuscript Fig. 6 | `julia --project=. src/plot/compare_render.jl --fig5-manuscript` | `figs/fitting_wt_150mM_salt.pdf` |
+| Full wild-type refit and comparisons | `bash experiments/fig5_fitting/generate.sh [seeds] [baseline.json]` | fitted parameters and MC/ODE comparisons |
+| Multi-histone kinetics, manuscript Fig. 8 | `bash experiments/fig6_multi_histone/run.sh` | `figs/fig6_multi_histone.pdf` |
+| Facilitated exchange, manuscript Fig. 9 | `bash experiments/fig7_facilitated_exchange/run.sh` | `figs/fig7_facilitated_exchange.pdf` |
 
-The commands accept optional arguments where documented in the scripts (for
-example, `fig4_accessibility/generate.sh [outdir] [paths]` and
-`fig5_fitting/generate.sh [seeds] [baseline.json]`). The Fig. 2 and Fig. 3
-drivers verify the SHA-256 digests of their shipped inputs before rendering.
+The Fig. 2 and Fig. 3 curve/map drivers verify SHA-256 digests of their shipped
+inputs before rendering. Some final manuscript panels were exported from the
+script output and restyled in Inkscape; the exact provenance is recorded in the
+corresponding `experiments/*/NOTES.md`.
 
-Figure 1 is a conceptual schematic and is not generated by a script.
+For the archived manuscript-named files:
 
-## What each figure computes
+```bash
+# curve_comparison.pdf and wasserstein_distance_heatmap.pdf
+julia --project=. experiments/fig2_curve_comparison/wasserstein_comparison.jl
 
-- **Fig. 2** — mean and standard deviation of short- and long-fraction coverage
-  compared with the reduced Markov model and the hydrodynamic ODE at
-  `L = 5000`, `D = 0.1`, 4000 paths.
-- **Fig. 3** — time-averaged squared Wasserstein distance on a 121-cell
-  `(k12, k21)` grid, comparing the full model with the reduced model and the
-  hydrodynamic ODE.
-- **Fig. 4** — spatial accessibility error for probe footprints 10, 20, and 30
-  on a 9 x 9 grid of binding and unbinding rates at `D = 1`, `k12 = 1e-3`,
-  `k21 = 1e-4`.
-- **Fig. 5** — constrained fit of the wild-type traces at 150 mM salt and the
-  associated Monte Carlo/ODE comparisons.
-- **Fig. 6** — multi-histone occupancy in logarithmic and linear time.
-- **Fig. 7** — facilitated exchange over a 20 s pre-treatment followed by a
-  200 s chase after switching.
-- **Figs. 8–9** — Monte Carlo versus ODE comparisons for the fitted model.
+# fitting_wt_150mM_salt.pdf
+julia --project=. src/plot/compare_render.jl --fig5-manuscript
 
-## Citation
+# script-era multi_histone.pdf (0.001 grid); default writes multi_histone2.pdf
+julia --project=. experiments/fig6_multi_histone/multi_histone.jl --fig6-manuscript
+```
 
-If you use this code, please cite the accompanying manuscript.
+The conceptual Fig. 1 schematic is not generated by a script; the version used
+in this README is `figs/schematics-1.png`.
+
+## Publication
+
+If you use this code, please cite the accompanying paper:
+
+> Xiangting Li and Tom Chou, “Exclusion and internal structure in the
+> association/dissociation kinetics of DNA-binding proteins in the fast
+> diffusion limit,” *The Journal of Chemical Physics* **165**, 234108 (2026).
+> https://doi.org/10.1063/5.0358810
+
+```bibtex
+@article{Li2026RPA,
+  title   = {Exclusion and internal structure in the association/dissociation
+             kinetics of DNA-binding proteins in the fast diffusion limit},
+  author  = {Li, Xiangting and Chou, Tom},
+  journal = {The Journal of Chemical Physics},
+  volume  = {165},
+  number  = {23},
+  pages   = {234108},
+  year    = {2026},
+  doi     = {10.1063/5.0358810}
+}
+```
+
+The earlier microscopic simulation study is:
+
+> Jiawei Ding, Xiangting Li, Jiangchuan Shen, Yiling Zhao, Shuchen Zhong,
+> Luhua Lai, Hengyao Niu, and Zhi Qi, “ssDNA accessibility of Rad51 is regulated
+> by orchestrating multiple RPA dynamics,” *Nature Communications* **14**,
+> 3864 (2023). https://doi.org/10.1038/s41467-023-39579-y
+
+```bibtex
+@article{Ding2023RPA,
+  title   = {ssDNA accessibility of Rad51 is regulated by orchestrating
+             multiple RPA dynamics},
+  author  = {Ding, Jiawei and Li, Xiangting and Shen, Jiangchuan and Zhao, Yiling
+             and Zhong, Shuchen and Lai, Luhua and Niu, Hengyao and Qi, Zhi},
+  journal = {Nature Communications},
+  volume  = {14},
+  number  = {1},
+  pages   = {3864},
+  year    = {2023},
+  doi     = {10.1038/s41467-023-39579-y}
+}
+```
+
+The earlier paper’s simulation code is available at
+[hsianktin/RPA_model](https://github.com/hsianktin/RPA_model).

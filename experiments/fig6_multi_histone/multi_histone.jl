@@ -99,10 +99,13 @@ end
 # simulate_binding()
 
 # A 0.01 output grid is sufficient for these smooth ODE trajectories while
-# avoiding millions of unnecessary allocations during plotting.
-p_multimerc = ModelParams(m=3, a=2, k₊=1.0, k₋=0.1, kₐ=0.5, tspan=(0.0, 100.0),dt=0.01)
-p_monomeric = ModelParams(m=1, a=6, k₊=1.0, k₋=1.0 * 0.1^3 * 3, kₐ=0.5, tspan=(0.0, 100.0),dt=0.01)
-p_monomer = ModelParams(m=1, a=2, k₊=1.0, k₋=0.1, kₐ=0.5, tspan=(0.0, 100.0),dt=0.01)
+# avoiding millions of unnecessary allocations during plotting.  Use the
+# archived 0.001 grid and output base for the manuscript's multi_histone.pdf.
+_dt = "--fig6-manuscript" in ARGS ? 0.001 : 0.01
+_out = "--fig6-manuscript" in ARGS ? "figs/multi_histone" : "figs/multi_histone2"
+p_multimerc = ModelParams(m=3, a=2, k₊=1.0, k₋=0.1, kₐ=0.5, tspan=(0.0, 100.0),dt=_dt)
+p_monomeric = ModelParams(m=1, a=6, k₊=1.0, k₋=1.0 * 0.1^3 * 3, kₐ=0.5, tspan=(0.0, 100.0),dt=_dt)
+p_monomer = ModelParams(m=1, a=2, k₊=1.0, k₋=0.1, kₐ=0.5, tspan=(0.0, 100.0),dt=_dt)
 df_multimerc = simulate_binding(p=p_multimerc)
 df_monomeric = simulate_binding(p=p_monomeric)
 df_monomer = simulate_binding(p=p_monomer)
@@ -240,6 +243,6 @@ gp = @pgf GroupPlot({
 axis1,
 axis2)
 
-pgfsave("figs/multi_histone2.pdf", gp)
-pgfsave("figs/multi_histone2.tex", gp)
+pgfsave(_out * ".pdf", gp)
+pgfsave(_out * ".tex", gp)
 gp

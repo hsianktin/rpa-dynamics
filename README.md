@@ -4,42 +4,59 @@ This repository contains the Julia and C++ code accompanying the manuscript
 by Xiangting Li and Tom Chou, *J. Chem. Phys.* **165**, 234108 (2026),
 <https://doi.org/10.1063/5.0358810>.
 
-The code implements a hierarchy of models for sequence-independent
-DNA-binding proteins that diffuse on single-stranded DNA (ssDNA), bind and
-unbind, switch between binding modes, and form multisegment contacts. The
-microscopic lattice simulation that first described RPA binding, unbinding,
-mode switching, and diffusion on long ssDNA was introduced by
-[Ding et al. (2023)](https://doi.org/10.1038/s41467-023-39579-y); its original
-simulation code is maintained in
+The code implements a general coarse-grained stochastic framework for
+multi-conformational DNA-binding proteins that nonspecifically bind to and
+unbind from a one-dimensional DNA lattice, switch between binding states, and
+evolve under volume exclusion in the fast-diffusion limit. RPA binding to ssDNA
+is used as the quantitative reference system, while the framework applies to
+other multi-state occluders such as ssDNA-binding proteins, nucleosomes, and
+multisegment complexes. The microscopic lattice simulation that first described RPA
+binding, unbinding, mode switching, and diffusion on long ssDNA was
+introduced by [Ding et al. (2023)](https://doi.org/10.1038/s41467-023-39579-y);
+its original simulation code is maintained in
 [hsianktin/RPA_model](https://github.com/hsianktin/RPA_model). The present
 repository develops the reduced Markov and mean-field descriptions, compares
 them with the reference lattice process, and connects them to experimental
 RPA coverage traces.
 
-![Schematic of the RPA–ssDNA kinetic model](./figs/schematics-1.png)
+![Schematic of the kinetic model for multi-conformational DNA-binding proteins](./figs/schematics-1.png)
 
-*Schematic of the RPA–ssDNA model. (a) RPA molecules bind, unbind, switch
-between conformations, and diffuse along ssDNA under volume exclusion; arrows
-mark allowed and blocked transitions. (b) A lattice configuration with gap
-lengths and protein footprints. (c) The corresponding reduced state space in
-which bound proteins are represented by conformation states with occupation
-numbers subject to exclusion.*
+*Schematic of the kinetic model for multi-conformational DNA-binding
+proteins under volume exclusion, with RPA on ssDNA as the reference
+system. (a) Association ($k_a$), dissociation ($k_d$), allowed conformational
+switching (green, $k_{12}$ and $k_{21}$), and excluded transitions (red);
+black arrows show binding and unbinding of the protein domains. (b) A lattice
+microstate with $L=10$, $N=2$, $a_1=1$, and $a_2=4$, showing protein positions
+$p_j$, conformations $\sigma_j$, and inter-protein gaps $g_j$. (c) Possible
+conformational transitions of a single protein without volume exclusion.*
 
 ## Mathematical model
 
-The ssDNA is represented as a one-dimensional lattice of length $L$. The
-model is a discrete hard-core lattice gas (the lattice Tonks-gas description):
-an RPA molecule in conformation $\sigma=1$ or $\sigma=2$ occupies a contiguous
-footprint of $a_1=20$ or $a_2=30$ nucleotides, respectively, and two molecules
-cannot overlap. The microscopic dynamics include binding from solution
-($k_a$), unbinding ($k_d$), conformation switching ($k_{12}$, $k_{21}$), and
-nearest-neighbour diffusion ($D$). Bulk protein concentration enters through
-the association rate.
+The DNA is represented as a one-dimensional lattice of length $L$. A bound
+protein $j$ has its leftmost occupied site $p_j$ and conformational state
+$\sigma_j \in \{1,2\}$ with footprint $a_1 < a_2$. The hard-core exclusion
+condition is $p_j + a_{\sigma_j} \le p_{j+1}$; the intervening gaps
+$g_j$ define the lattice configuration. Binding occurs in the shorter
+conformation at rate
+
+$$r_{\mathrm a} = k_{\mathrm a}\sum_{i=0}^{N}(g_i+1-a_1)
+H(g_i+1-a_1),$$
+
+unbinding from that conformation at rate $r_{\mathrm d}=k_{\mathrm d}N_1$,
+and conformational switching at rates $k_{12}$ and $k_{21}$. The fraction of
+sites accessible to a protein of footprint $a$ is
+
+$$A(\mathbf g\mid a)=\frac{1}{L}\sum_{i=0}^{N}(g_i+1-a)
+H(g_i+1-a),$$
+
+which accounts for volume exclusion beyond the fraction of vacant sites.
+Bulk protein concentration enters through the association rate. For the RPA
+case study, $a_1=20$ and $a_2=30$ nucleotides.
 
 In the fast-diffusion regime, positional equilibration is much faster than
 binding, unbinding, and switching. The gap statistics of the hard-core lattice
-model then reduce the dynamics to a Markov chain for the occupation numbers
-$(n_1,n_2)$ of the two conformations. Its mean-field limit is a closed
+gas then reduce the dynamics to a Markov chain for the occupation numbers
+$(N_1,N_2)$ of the two conformations. Its mean-field limit is a closed
 hydrodynamic ODE system for the occupation fractions. The repository
 implements and compares:
 
@@ -70,7 +87,7 @@ src/
   models/
     full_lattice.jl            full agent-based lattice process
     reduced_markov.jl          fast-diffusion reduced Markov chain
-    production_reduced.jl      production driver with provenance manifests
+    production_reduced.jl      production driver with run metadata
     ode_reference.jl           hydrodynamic ODE reference
     multisegment.jl            multisegment Gillespie process
     fit_r34.jl, fit_options.jl constrained fitting and parameter handling
@@ -94,9 +111,8 @@ figs/                          rendered figures
 ```
 
 Each experiment directory contains its driver (`run.sh` or `generate.sh`) and
-a `NOTES.md` recording the inputs, outputs, and any archived-figure
-post-processing. The C++ sources in `src/spatial/` are built with the system
-C++ compiler.
+a `NOTES.md` recording the inputs, outputs, and figure-preparation steps. The
+C++ sources in `src/spatial/` are built with the system C++ compiler.
 
 ## Requirements
 
@@ -145,8 +161,8 @@ julia --project=. src/plot/compare_render.jl --fig5-manuscript
 julia --project=. experiments/fig6_multi_histone/multi_histone.jl --fig6-manuscript
 ```
 
-The conceptual Fig. 1 schematic is not generated by a script; the version used
-in this README is `figs/schematics-1.png`.
+The Fig. 1 schematic is a conceptual diagram and is supplied as
+`figs/schematics-1.png`.
 
 ## References
 

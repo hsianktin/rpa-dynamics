@@ -132,11 +132,11 @@ directories and write only under `results/`, `.render/`, or `figs/`.
 | Facilitated exchange, manuscript Fig. 9 | `bash experiments/fig7_facilitated_exchange/run.sh` | `figs/fig7_facilitated_exchange.pdf` |
 
 The Fig. 2 and Fig. 3 curve/map drivers verify SHA-256 digests of their shipped
-inputs before rendering. Some final manuscript panels were exported from the
-script output and restyled in Inkscape; the exact provenance is recorded in the
-corresponding `experiments/*/NOTES.md`.
+inputs before rendering. Some final manuscript panels were laid out in vector
+graphics software from the script outputs; the plotted data are produced by
+the commands above.
 
-For the archived manuscript-named files:
+## Reproducing the archived manuscript-named files
 
 ```bash
 # curve_comparison.pdf and wasserstein_distance_heatmap.pdf
@@ -145,7 +145,7 @@ julia --project=. experiments/fig2_curve_comparison/wasserstein_comparison.jl
 # fitting_wt_150mM_salt.pdf
 julia --project=. src/plot/compare_render.jl --fig5-manuscript
 
-# script-era multi_histone.pdf (0.001 grid); default writes multi_histone2.pdf
+# multi_histone.pdf (0.001 grid); default writes multi_histone2.pdf
 julia --project=. experiments/fig6_multi_histone/multi_histone.jl --fig6-manuscript
 ```
 

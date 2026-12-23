@@ -1,10 +1,11 @@
-# Fig. 3 — squared Wasserstein distance between the full and reduced ensembles
+# Squared Wasserstein heat map
 
-Script: `wasserstein_comparison.jl` at the repository root, copied unchanged
-from the study. It calls `results/diffusion/wasserstein_metric.jl` and renders
-through PGFPlotsX.
+Script: `wasserstein_comparison.jl` at the repository root. It uses the exact
+linear-programming optimal transport calculation in
+`results/diffusion/wasserstein_metric.jl` (`Tulip.Optimizer`) and renders the
+grid with PGFPlotsX.
 
-## Inputs (shipped)
+## Inputs
 
 | File | Content |
 |---|---|
@@ -12,22 +13,22 @@ through PGFPlotsX.
 | `data_simu/reduced_markov_plot_landscape_reduced_test.csv.gz` | reduced Markov bank |
 | `data_simu/reduced_ode_plot_landscape_reduced_test.csv.gz` | reduced ODE bank |
 
-The metric is the exact linear-programming optimal transport
-(`Tulip.Optimizer`), not an approximation. Ensembles are compared per time
-point in the `(short_frac, long_frac)` plane and averaged over the time window.
+Ensembles are compared at each recorded time point in the
+`(short fraction, long fraction)` plane, then averaged over the time window.
 
-## Command
+## Run
 
-    bash experiments/fig3_wasserstein_heatmap/run.sh
+```bash
+bash experiments/fig3_wasserstein_heatmap/run.sh
+```
 
 ## Regenerating the banks
 
-The three banks above are *summaries* of the ensembles, not the ensembles.
-Producing them requires, per grid cell, a full-model run (`src/models/full_lattice.jl`) and a
-reduced-model run (`src/models/reduced_markov.jl`), then the aggregation step. The
-grid and path counts used in the manuscript are recorded in
-`results/diffusion/ACTIVE_STATUS.md` of the research repository
-(D = 100, L = 5000, dt = 1, 4000 full and 4000 reduced paths per cell).
+The three banks are summaries of ensembles. Recomputing them requires a
+full-model run (`src/models/full_lattice.jl`) and a reduced-model run
+(`src/models/reduced_markov.jl`) per grid cell, followed by aggregation. The
+main-text analysis uses `D = 100`, `L = 5000`, `dt = 1`, and 4000 full-model
+and 4000 reduced-model trajectories per cell.
 
-Do not reuse a W2 cache across different D values: the grouping key does not
-include D.
+A Wasserstein cache is specific to its `D` value; regenerate the cache when
+changing `D`.
